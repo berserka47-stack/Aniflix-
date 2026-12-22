@@ -208,7 +208,6 @@ fun AniFlixApp() {
                         "Home" -> HomeScreen(
                             padding = padding,
                             onAnime = { selectedAnime = it },
-                            onAdmin = { showAdmin = true },
                             musicEnabled = musicEnabled,
                             onMusicToggle = { musicEnabled = it },
                             catalog = catalog,
@@ -251,7 +250,6 @@ fun AniFlixApp() {
 private fun HomeScreen(
     padding: PaddingValues,
     onAnime: (Anime) -> Unit,
-    onAdmin: () -> Unit,
     musicEnabled: Boolean,
     onMusicToggle: (Boolean) -> Unit,
     catalog: List<Anime>,
@@ -285,11 +283,6 @@ private fun HomeScreen(
                     } else {
                         Icon(Icons.Default.Refresh, contentDescription = "Katalogni yangilash", tint = Cyan)
                     }
-                }
-                TextButton(onClick = onAdmin) {
-                    Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = Cyan)
-                    Spacer(Modifier.width(5.dp))
-                    Text("ADMIN PANELI", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -489,13 +482,13 @@ private fun ProfileScreen(
             TextButton(onClick = onClearHistory) { Text("Tarixni tozalash") }
         }
         Spacer(Modifier.height(14.dp))
-        OutlinedButton(onClick = onAdmin, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.AdminPanelSettings, contentDescription = null)
+        OutlinedButton(onClick = onAccount, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Default.AccountCircle, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("Admin paneli")
+            Text("Hisobga kirish / ro‘yxatdan o‘tish")
         }
         Spacer(Modifier.height(16.dp))
-        Text("AniFlix v1.0.0", color = Muted, fontSize = 12.sp)
+        Text("AniFlix v1.1.0", color = Muted, fontSize = 12.sp)
     }
 }
 
@@ -571,7 +564,7 @@ private fun AdminScreen(onBack: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Orqaga") }
-            Text(if (isAdmin) "Admin boshqaruvi" else "AniFlix hisob", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text(if (isAdmin) "Admin boshqaruvi" else "AniFlix hisobiga kirish", fontSize = 23.sp, fontWeight = FontWeight.Bold)
         }
         if (isAdmin) {
             Text("Katalogni boshqarish", color = Cyan, fontWeight = FontWeight.Bold)
@@ -756,7 +749,7 @@ private fun AdminScreen(onBack: () -> Unit) {
                 Text("ANIFlix ADMIN", color = Cyan, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
                 Spacer(Modifier.height(7.dp))
                 Text(
-                    "Admin panel hammaga ko‘rinadi, ammo boshqaruv huquqi faqat tasdiqlangan egaga beriladi. Egasi: rdja1717@gmail.com. Shu email bilan ro‘yxatdan o‘ting, tasdiqlash xatini oching va keyin kiring.",
+                    "Oddiy foydalanuvchi sifatida ro‘yxatdan o‘ting yoki hisobingizga kiring. Maxsus boshqaruv imkoniyatlari faqat egasining tasdiqlangan hisobida ochiladi.",
                     color = Color.White, fontSize = 13.sp, lineHeight = 19.sp
                 )
             }
@@ -795,7 +788,7 @@ private fun AdminScreen(onBack: () -> Unit) {
                                     if (isOwner) requests = repository.value.loadAdminRequests()
                                     message = "Admin sifatida kirdingiz."
                                 } else {
-                                    message = "Hisobga kirdingiz, lekin admin huquqi berilmagan."
+                                    message = "Hisobga muvaffaqiyatli kirdingiz. Sizda oddiy foydalanuvchi huquqi bor."
                                 }
                             }
                         } catch (e: Exception) {
