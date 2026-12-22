@@ -115,6 +115,13 @@ class AniFlixRepository(
         db.collection("anime").document(animeId).delete().await()
     }
 
+    suspend fun loadEpisodes(animeId: String, seasonId: String = "season-1"): List<EpisodeRecord> {
+        return db.collection("anime").document(animeId).collection("seasons").document(seasonId)
+            .collection("episodes").orderBy("number").get().await().documents.mapNotNull { doc ->
+                doc.toObject(EpisodeRecord::class.java)?.copy(id = doc.id)
+            }
+    }
+
     suspend fun saveEpisode(animeId: String, seasonId: String, episode: EpisodeRecord) {
         val data = hashMapOf(
             "title" to episode.title,
