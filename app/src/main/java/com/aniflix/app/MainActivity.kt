@@ -63,13 +63,7 @@ data class Anime(
     val posterUrl: String = ""
 )
 
-private val animeList = listOf(
-    Anime("Solo Leveling", "Action • Fantasy", "2024", "9.1", "Oddiy ovchi sifatida tanilgan Sung Jinwoo kutilmagan kuchga ega bo‘ladi.", Color(0xFF2563EB)),
-    Anime("Demon Slayer", "Action • Adventure", "2019", "8.7", "Tanjiro oilasini himoya qilish va singlisini qutqarish uchun yo‘lga chiqadi.", Color(0xFFB45309)),
-    Anime("Jujutsu Kaisen", "Action • Supernatural", "2020", "8.6", "Yuji Itadori la'natlar bilan bog‘liq xavfli dunyoga kirib qoladi.", Color(0xFF7C3AED)),
-    Anime("Frieren", "Adventure • Drama", "2023", "9.3", "Sehrgar Frieren uzoq safardan keyin vaqt va xotiralar qadrini anglaydi.", Color(0xFF0F766E)),
-    Anime("Attack on Titan", "Action • Drama", "2013", "9.0", "Insoniyat devorlar ortida sirli titanlardan himoyalanib yashaydi.", Color(0xFF475569))
-)
+// Katalog boshida bo‘sh: animelarni faqat admin qo‘shadi.
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -132,7 +126,7 @@ fun AniFlixApp() {
             if (musicEnabled && selectedAnime == null) musicPlayer.play() else musicPlayer.pause()
         }
     }
-    var catalog by remember { mutableStateOf(animeList) }
+    var catalog by remember { mutableStateOf<List<Anime>>(emptyList()) }
     var newsItems by remember { mutableStateOf<List<NewsRecord>>(emptyList()) }
     LaunchedEffect(tab) {
         if (tab == "News") {
@@ -296,11 +290,23 @@ private fun HomeScreen(
             }
             Spacer(Modifier.height(24.dp))
         }
-        item { SectionTitle("Mashhur animelar") }
-        items(catalog) { anime -> AnimeRow(anime, onClick = { onAnime(anime) }) }
-        item {
-            Spacer(Modifier.height(18.dp))
-            Text("Yangi qismlar va relizlar tez orada.", color = Muted, modifier = Modifier.padding(horizontal = 20.dp))
+        item { SectionTitle("Anime katalogi") }
+        if (catalog.isEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp)
+                        .background(Panel, RoundedCornerShape(22.dp)).padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(Icons.Default.Movie, contentDescription = null, tint = Cyan, modifier = Modifier.size(48.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text("Hozircha anime mavjud emas", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Tez orada yangi animelar qo‘shiladi. Katalogni admin to‘ldiradi.", color = Muted, fontSize = 13.sp)
+                }
+            }
+        } else {
+            items(catalog) { anime -> AnimeRow(anime, onClick = { onAnime(anime) }) }
         }
     }
 }
@@ -342,7 +348,17 @@ private fun SearchScreen(
             }
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(filtered) { anime -> AnimeRow(anime, onClick = { onAnime(anime) }) }
+            if (filtered.isEmpty()) {
+                item {
+                    Text(
+                        if (catalog.isEmpty()) "Hozircha anime mavjud emas." else "Qidiruv bo‘yicha anime topilmadi.",
+                        color = Muted,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
+                    )
+                }
+            } else {
+                items(filtered) { anime -> AnimeRow(anime, onClick = { onAnime(anime) }) }
+            }
         }
     }
 }
@@ -693,7 +709,10 @@ private fun AdminScreen(onBack: () -> Unit) {
                 message = "Hisobdan chiqildi."
             }, modifier = Modifier.fillMaxWidth()) { Text("Hisobdan chiqish") }
         } else {
-            Text("Ro‘yxatdan o‘ting yoki hisobingizga kiring. Admin huquqi server tomonidan tekshiriladi.", color = Muted, fontSize = 13.sp)
+            Text(
+                "Admin panelga kirish uchun avval hisob yarating, emailga kelgan tasdiqlash havolasini oching, so‘ng shu email va parol bilan kiring. Asosiy admin hisobi serverda tasdiqlanadi.",
+                color = Muted, fontSize = 13.sp, lineHeight = 19.sp
+            )
             Spacer(Modifier.height(18.dp))
             if (isRegister) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Ismingiz") }, singleLine = true)
