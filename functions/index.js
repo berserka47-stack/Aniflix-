@@ -5,7 +5,7 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 
 initializeApp();
 
-const OWNER_EMAIL = "bayramsagatovj@gmail.com";
+const OWNER_EMAIL = "rdja1717@gmail.com";
 
 function requireOwner(request) {
   if (!request.auth || request.auth.token.owner !== true) {
