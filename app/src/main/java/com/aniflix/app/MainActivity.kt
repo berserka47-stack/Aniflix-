@@ -127,23 +127,31 @@ fun AniFlixApp() {
         }
     }
     var catalog by remember { mutableStateOf<List<Anime>>(emptyList()) }
+    var catalogLoading by remember { mutableStateOf(false) }
+    var catalogError by remember { mutableStateOf(false) }
     var newsItems by remember { mutableStateOf<List<NewsRecord>>(emptyList()) }
+    suspend fun refreshCatalog() {
+        catalogLoading = true
+        catalogError = false
+        try {
+            val remote = AniFlixRepository().loadAnime()
+            catalog = remote.sortedWith(compareByDescending<AnimeRecord> { it.featured }.thenBy { it.title.lowercase() })
+                .mapIndexed { index, item ->
+                    Anime(item.title, item.genres.joinToString(" • "), item.releaseYear.toString(), "—", item.synopsis,
+                        listOf(Color(0xFF2563EB), Color(0xFF7C3AED), Color(0xFF0F766E), Color(0xFFB45309))[index % 4], item.id, item.posterUrl)
+                }
+        } catch (_: Exception) {
+            catalogError = true
+        } finally {
+            catalogLoading = false
+        }
+    }
     LaunchedEffect(tab) {
         if (tab == "News") {
             try { newsItems = AniFlixRepository().loadNews() } catch (_: Exception) { }
         }
     }
-    LaunchedEffect(Unit) {
-        try {
-            val remote = AniFlixRepository().loadAnime()
-            if (remote.isNotEmpty()) {
-                catalog = remote.mapIndexed { index, item ->
-                    Anime(item.title, item.genres.joinToString(" • "), item.releaseYear.toString(), "—", item.synopsis,
-                        listOf(Color(0xFF2563EB), Color(0xFF7C3AED), Color(0xFF0F766E), Color(0xFFB45309))[index % 4], item.id, item.posterUrl)
-                }
-            }
-        } catch (_: Exception) { }
-    }
+    LaunchedEffect(Unit) { refreshCatalog() }
 
     MaterialTheme(
         colorScheme = darkColorScheme(
@@ -202,7 +210,10 @@ fun AniFlixApp() {
                             onAdmin = { showAdmin = true },
                             musicEnabled = musicEnabled,
                             onMusicToggle = { musicEnabled = it },
-                            catalog = catalog
+                            catalog = catalog,
+                            catalogLoading = catalogLoading,
+                            catalogError = catalogError,
+                            onRefresh = { scope.launch { refreshCatalog() } }
                         )
                         "Search" -> SearchScreen(
                             padding = padding,
@@ -242,7 +253,10 @@ private fun HomeScreen(
     onAdmin: () -> Unit,
     musicEnabled: Boolean,
     onMusicToggle: (Boolean) -> Unit,
-    catalog: List<Anime>
+    catalog: List<Anime>,
+    catalogLoading: Boolean,
+    catalogError: Boolean,
+    onRefresh: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(padding),
@@ -263,6 +277,13 @@ private fun HomeScreen(
                         contentDescription = "Musiqa",
                         tint = Cyan
                     )
+                }
+                IconButton(onClick = onRefresh, enabled = !catalogLoading) {
+                    if (catalogLoading) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Cyan, strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Default.Refresh, contentDescription = "Katalogni yangilash", tint = Cyan)
+                    }
                 }
                 TextButton(onClick = onAdmin) {
                     Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = Cyan)
@@ -293,7 +314,21 @@ private fun HomeScreen(
             Spacer(Modifier.height(24.dp))
         }
         item { SectionTitle("Anime katalogi") }
-        if (catalog.isEmpty()) {
+        if (catalogError) {
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp)
+                        .background(Panel, RoundedCornerShape(22.dp)).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(Icons.Default.CloudOff, contentDescription = null, tint = Cyan, modifier = Modifier.size(42.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Text("Katalogni yuklab bo‘lmadi", fontWeight = FontWeight.Bold)
+                    Text("Internetni tekshirib, qayta urinib ko‘ring.", color = Muted, fontSize = 13.sp)
+                    TextButton(onClick = onRefresh) { Text("Qayta yuklash") }
+                }
+            }
+        } else if (catalog.isEmpty()) {
             item {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp)
@@ -795,11 +830,20 @@ private fun AnimeDetails(anime: Anime, isFavorite: Boolean, onBack: () -> Unit, 
     }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(
-            modifier = Modifier.fillMaxWidth().height(270.dp)
+            modifier = Modifier.fillMaxWidth().height(300.dp)
                 .background(Brush.linearGradient(listOf(anime.accent, Ink, Violet.copy(alpha = 0.6f))))
         ) {
+            if (anime.posterUrl.isNotBlank()) {
+                AsyncImage(
+                    model = anime.posterUrl,
+                    contentDescription = anime.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.05f), Ink.copy(alpha = 0.95f)))))
+            }
             IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).padding(10.dp)) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Orqaga")
+                Icon(Icons.Default.ArrowBack, contentDescription = "Orqaga", tint = Color.White)
             }
             Text(anime.title, modifier = Modifier.align(Alignment.BottomStart).padding(22.dp), fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
         }
