@@ -42,11 +42,40 @@ class AniFlixRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
     private val storage: FirebaseStorage = FirebaseStorage.getInstance()
 ) {
+    suspend fun registerUser(name: String, email: String, password: String) {
+        require(name.isNotBlank()) { "Ismni kiriting" }
+        require(password.length >= 8) { "Parol kamida 8 ta belgidan iborat bo‘lsin" }
+        val result = auth.createUserWithEmailAndPassword(email.trim(), password).await()
+        val user = result.user ?: error("Hisob yaratilmadi")
+        db.collection("users").document(user.uid).set(
+            mapOf(
+                "name" to name.trim(),
+                "email" to email.trim(),
+                "role" to "user",
+                "createdAt" to System.currentTimeMillis()
+            )
+        ).await()
+    }
+
     suspend fun signIn(email: String, password: String): Boolean {
         auth.signInWithEmailAndPassword(email.trim(), password).await()
         val token = auth.currentUser?.getIdToken(true)?.await()
-        return token?.claims?.get("admin") == true
+        return token?.claims?.get("admin") == true || token?.claims?.get("owner") == true
     }
+
+    suspend fun requestAdminAccess() {
+        val user = auth.currentUser ?: error("Avval hisobga kiring")
+        db.collection("adminRequests").document(user.uid).set(
+            mapOf(
+                "uid" to user.uid,
+                "email" to (user.email ?: ""),
+                "status" to "pending",
+                "requestedAt" to System.currentTimeMillis()
+            )
+        ).await()
+    }
+
+    fun currentEmail(): String? = auth.currentUser?.email
 
     fun signOut() = auth.signOut()
 
