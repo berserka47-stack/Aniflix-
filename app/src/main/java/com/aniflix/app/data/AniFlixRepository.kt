@@ -79,6 +79,11 @@ class AniFlixRepository(
 
     fun currentEmail(): String? = auth.currentUser?.email
 
+    suspend fun isOwner(): Boolean {
+        val token = auth.currentUser?.getIdToken(true)?.await()
+        return token?.claims?.get("owner") == true
+    }
+
     fun signOut() = auth.signOut()
 
     suspend fun loadAnime(): List<AnimeRecord> {
