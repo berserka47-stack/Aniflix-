@@ -48,6 +48,9 @@ class AniFlixRepository(
         require(password.length >= 8) { "Parol kamida 8 ta belgidan iborat bo‘lsin" }
         val result = auth.createUserWithEmailAndPassword(email.trim(), password).await()
         val user = result.user ?: error("Hisob yaratilmadi")
+        // Verification email is sent before the profile write so Firestore rules
+        // cannot prevent the user from receiving the verification link.
+        user.sendEmailVerification().await()
         db.collection("users").document(user.uid).set(
             mapOf(
                 "name" to name.trim(),
@@ -56,7 +59,6 @@ class AniFlixRepository(
                 "createdAt" to System.currentTimeMillis()
             )
         ).await()
-        user.sendEmailVerification().await()
     }
 
     suspend fun signIn(email: String, password: String): Boolean {
