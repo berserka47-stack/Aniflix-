@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import com.aniflix.app.data.AniFlixRepository
 import com.aniflix.app.data.AnimeRecord
 import com.aniflix.app.data.EpisodeRecord
+import com.aniflix.app.data.NewsRecord
 import coil.compose.AsyncImage
 
 
@@ -87,6 +88,12 @@ fun AniFlixApp() {
     var musicEnabled by remember { mutableStateOf(true) }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var catalog by remember { mutableStateOf(animeList) }
+    var newsItems by remember { mutableStateOf<List<NewsRecord>>(emptyList()) }
+    LaunchedEffect(tab) {
+        if (tab == "News") {
+            try { newsItems = AniFlixRepository().loadNews() } catch (_: Exception) { }
+        }
+    }
     LaunchedEffect(Unit) {
         try {
             val remote = AniFlixRepository().loadAnime()
@@ -128,6 +135,7 @@ fun AniFlixApp() {
                             listOf(
                                 Triple("Home", Icons.Default.Home, "Bosh sahifa"),
                                 Triple("Search", Icons.Default.Search, "Qidiruv"),
+                                Triple("News", Icons.Default.Article, "Yangiliklar"),
                                 Triple("Favorites", Icons.Default.Favorite, "Sevimli"),
                                 Triple("Profile", Icons.Default.Person, "Profil")
                             ).forEach { item ->
@@ -166,6 +174,7 @@ fun AniFlixApp() {
                             onAnime = { selectedAnime = it },
                             catalog = catalog
                         )
+                        "News" -> NewsScreen(padding = padding, news = newsItems)
                         "Favorites" -> FavoritesScreen(
                             padding = padding,
                             favorites = favorites,
@@ -292,6 +301,38 @@ private fun SearchScreen(
 }
 
 @Composable
+private fun NewsScreen(padding: PaddingValues, news: List<NewsRecord>) {
+    Column(modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
+        Text("Yangiliklar", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(14.dp))
+        if (news.isEmpty()) {
+            Text("Hozircha yangilik yo‘q.", color = Muted)
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(news) { item ->
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .background(Panel, RoundedCornerShape(16.dp)).padding(16.dp)
+                    ) {
+                        Text(item.title, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(6.dp))
+                        Text(item.body, color = Color.LightGray, lineHeight = 20.sp)
+                        if (item.publishedAt > 0) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.getDefault())
+                                    .format(java.util.Date(item.publishedAt)),
+                                color = Muted, fontSize = 11.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun FavoritesScreen(padding: PaddingValues, favorites: Set<String>, onAnime: (Anime) -> Unit, catalog: List<Anime>) {
     Column(modifier = Modifier.fillMaxSize().padding(padding).padding(18.dp)) {
         Text("Sevimlilar", fontSize = 28.sp, fontWeight = FontWeight.Bold)
@@ -367,6 +408,8 @@ private fun AdminScreen(onBack: () -> Unit) {
     var episodeNumber by remember { mutableStateOf("1") }
     var episodeVideoUrl by remember { mutableStateOf("") }
     var posterUrl by remember { mutableStateOf("") }
+    var newsTitle by remember { mutableStateOf("") }
+    var newsBody by remember { mutableStateOf("") }
     val posterPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             busy = true
@@ -486,6 +529,28 @@ private fun AdminScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Qismni saqlash") }
             Text("Video havolasi faqat tarqatish huquqi sizda bo‘lgan kontentga tegishli bo‘lsin.", color = Muted, fontSize = 11.sp)
+            Spacer(Modifier.height(20.dp))
+            Text("Yangilik qo‘shish", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            OutlinedTextField(value = newsTitle, onValueChange = { newsTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Sarlavha") }, singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = newsBody, onValueChange = { newsBody = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Yangilik matni") }, minLines = 3)
+            Spacer(Modifier.height(8.dp))
+            Button(
+                enabled = !busy && newsTitle.isNotBlank() && newsBody.isNotBlank(),
+                onClick = {
+                    busy = true
+                    scope.launch {
+                        try {
+                            repository.value.publishNews(NewsRecord(title = newsTitle.trim(), body = newsBody.trim()))
+                            newsTitle = ""
+                            newsBody = ""
+                            message = "Yangilik e’lon qilindi."
+                        } catch (e: Exception) { message = e.localizedMessage ?: "Yangilikni saqlashda xatolik." }
+                        finally { busy = false }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Yangilikni e’lon qilish") }
             if (isOwner) {
                 Spacer(Modifier.height(20.dp))
                 Text("Admin so‘rovlari", fontSize = 19.sp, fontWeight = FontWeight.Bold)
