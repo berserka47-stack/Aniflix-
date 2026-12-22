@@ -228,7 +228,7 @@ private fun HomeScreen(
                 Spacer(Modifier.height(8.dp))
                 Text("Sevimli animelaringni kashf et.", color = Color.LightGray, fontSize = 13.sp)
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = { onAnime(animeList.first()) }, colors = ButtonDefaults.buttonColors(containerColor = Violet)) {
+                Button(onClick = { catalog.firstOrNull()?.let(onAnime) }, enabled = catalog.isNotEmpty(), colors = ButtonDefaults.buttonColors(containerColor = Violet)) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null)
                     Text("Tomosha qilish")
                 }
