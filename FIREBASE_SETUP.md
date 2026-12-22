@@ -1,48 +1,51 @@
 # AniFlix Firebase setup
 
-The Android project now includes Firebase authentication, Firestore catalog access, Storage upload helpers, and a callable Cloud Functions admin-approval backend. Cloud features are not live until a Firebase project is configured and deployed.
+The Android app is registered in Firebase project `aniflix-b36e4` with package name `com.aniflix.app`. Its Android configuration is already at `app/google-services.json`.
 
-## Firebase project
+## One-time Firebase Console setup
 
-1. Create a Firebase project in the Firebase Console.
-2. Register an Android app with package name `com.aniflix.app`.
-3. Download `google-services.json` and place it at `app/google-services.json`. Never commit service-account JSON keys.
-4. Enable Email/Password Authentication, Firestore Database, and Storage.
-5. Publish the repository's `firestore.rules` and `storage.rules`.
-6. In Firebase Authentication, create the owner account for `bayramsagatovj@gmail.com`, verify that email, then sign in to the app once.
+1. Open the existing Firebase project `aniflix-b36e4`.
+2. In Authentication > Sign-in method, enable Email/Password.
+3. Create the Cloud Firestore database.
+4. Enable Firebase Storage.
+5. Keep the Android app package name as `com.aniflix.app`.
 
-## Securely initialize the main owner
+## Deploy rules and Cloud Functions
 
-The repository contains `functions/bootstrap-owner.js`. Run it only in a trusted computer or Cloud Shell that has Firebase Admin SDK Application Default Credentials for this Firebase project:
-
-```bash
-cd functions
-npm install
-cd ..
-node functions/bootstrap-owner.js
-```
-
-The script assigns the `owner: true` and `admin: true` custom claims only to the fixed, verified owner email. It contains no password or service-account key. Do not run it on an untrusted machine.
-
-## Deploy admin approval functions
-
-From the project root, select your Firebase project with the Firebase CLI, then deploy:
+From the repository root, use Firebase CLI signed in to the correct project:
 
 ```bash
-firebase use YOUR_FIREBASE_PROJECT_ID
-firebase deploy --only functions
+firebase deploy --only firestore:rules,storage,functions
 ```
 
-The callable functions `approveAdmin` and `revokeAdmin` check the owner's server-issued custom claim. The Android app never assigns admin claims itself. Only the owner can approve or revoke admin access. Approved users must verify their email first.
+The project alias is already set in `.firebaserc`. Cloud Functions deployment may ask for a billing-enabled Firebase plan; do not enable paid billing unless the account owner/guardian approves it.
 
-## Admin panel
+## Main admin account
 
-After Firebase is configured, the app supports account registration/sign-in, admin access requests, adding and deleting anime catalog entries, and owner approval of pending admin requests. Anime records are stored in Firestore. Episode/media upload and playback still require the actual licensed media URLs and the remaining player integration.
+1. In the app, open Profile > Admin panel.
+2. Register the main account using the configured owner email.
+3. Open the verification email and verify the address.
+4. Sign in again with that account. The app calls the deployed `claimOwner` function.
+5. The server checks the verified email and atomically locks the owner role to that Firebase Auth UID in `system/adminBootstrap`.
 
-## Media and copyright
+Do not delete `system/adminBootstrap` or change the owner email in `functions/index.js` casually. The owner password is never stored in the source code.
 
-Upload only anime videos, posters, and music that you own or have explicit permission to distribute. A third-party streaming/CDN service may be needed for large video files and reliable playback.
+Other users can register, verify their email, and request admin access. Only the owner can approve or revoke admin roles through the callable backend functions.
 
-## Build
+## Current app features
 
-Add the Firebase Android config, then run the GitHub Actions workflow or build with Android Studio/JDK 17. A successful CI build is not a substitute for testing sign-in, rules, uploads, and playback on a real Android device.
+The Android app includes the dark AniFlix interface, sample catalog, search and genre filters, favorites, anime details, Firebase-backed anime catalog, registration/sign-in, admin access requests, anime add/delete, episode entry, and Media3 video playback from a supplied HTTPS URL.
+
+## Still to finish and test
+
+- Poster picker and upload flow in the admin panel.
+- Persist favorites and viewing history per account.
+- News and weekly release management screens.
+- Actual background audio playback and automatic pause while video plays.
+- End-to-end Firebase testing and a verified APK build.
+
+## Security and content
+
+- Never put account passwords or Firebase service-account private keys in this repository.
+- Firebase Android client configuration is not a substitute for Firestore and Storage security rules.
+- Upload and stream only video, poster, and music files that you own or are licensed to distribute.
