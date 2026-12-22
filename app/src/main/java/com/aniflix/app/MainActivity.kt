@@ -81,10 +81,9 @@ fun AniFlixApp() {
     var musicEnabled by remember { mutableStateOf(true) }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var catalog by remember { mutableStateOf(animeList) }
-    val catalogRepository = remember { AniFlixRepository() }
     LaunchedEffect(Unit) {
         try {
-            val remote = catalogRepository.loadAnime()
+            val remote = AniFlixRepository().loadAnime()
             if (remote.isNotEmpty()) {
                 catalog = remote.mapIndexed { index, item ->
                     Anime(item.title, item.genres.joinToString(" • "), item.releaseYear.toString(), "—", item.synopsis,
@@ -341,7 +340,7 @@ private fun ProfileScreen(
 
 @Composable
 private fun AdminScreen(onBack: () -> Unit) {
-    val repository = remember { AniFlixRepository() }
+    val repository = remember { lazy { AniFlixRepository() } }
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -387,7 +386,7 @@ private fun AdminScreen(onBack: () -> Unit) {
                     busy = true
                     scope.launch {
                         try {
-                            repository.saveAnime(
+                            repository.value.saveAnime(
                                 AnimeRecord(
                                     title = title.trim(),
                                     synopsis = synopsis.trim(),
@@ -395,7 +394,7 @@ private fun AdminScreen(onBack: () -> Unit) {
                                     releaseYear = year.toIntOrNull() ?: 0
                                 )
                             )
-                            animeItems = repository.loadAnime()
+                            animeItems = repository.value.loadAnime()
                             title = ""
                             synopsis = ""
                             message = "Anime katalogga saqlandi."
@@ -421,8 +420,8 @@ private fun AdminScreen(onBack: () -> Unit) {
                     IconButton(onClick = {
                         scope.launch {
                             try {
-                                repository.deleteAnime(item.id)
-                                animeItems = repository.loadAnime()
+                                repository.value.deleteAnime(item.id)
+                                animeItems = repository.value.loadAnime()
                                 message = "Anime o‘chirildi."
                             } catch (e: Exception) { message = e.localizedMessage ?: "O‘chirishda xatolik." }
                         }
@@ -445,7 +444,7 @@ private fun AdminScreen(onBack: () -> Unit) {
                     busy = true
                     scope.launch {
                         try {
-                            repository.saveEpisode(
+                            repository.value.saveEpisode(
                                 episodeAnimeId.trim(), "season-1",
                                 EpisodeRecord(title = episodeTitle.trim(), number = episodeNumber.toIntOrNull() ?: 1, videoUrl = episodeVideoUrl.trim())
                             )
@@ -477,8 +476,8 @@ private fun AdminScreen(onBack: () -> Unit) {
                         TextButton(onClick = {
                             scope.launch {
                                 try {
-                                    repository.approveAdmin(request["uid"] ?: "")
-                                    requests = repository.loadAdminRequests()
+                                    repository.value.approveAdmin(request["uid"] ?: "")
+                                    requests = repository.value.loadAdminRequests()
                                     message = "Admin ruxsati berildi."
                                 } catch (e: Exception) { message = e.localizedMessage ?: "Tasdiqlashda xatolik." }
                             }
@@ -489,7 +488,7 @@ private fun AdminScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             OutlinedButton(onClick = {
-                repository.signOut()
+                repository.value.signOut()
                 isAdmin = false
                 isOwner = false
                 message = "Hisobdan chiqildi."
@@ -521,14 +520,14 @@ private fun AdminScreen(onBack: () -> Unit) {
                     scope.launch {
                         try {
                             if (isRegister) {
-                                repository.registerUser(name, email, password)
+                                repository.value.registerUser(name, email, password)
                                 message = "Hisob yaratildi. Endi kirib admin ruxsatini so‘rashingiz mumkin."
                             } else {
-                                isAdmin = repository.signIn(email, password)
+                                isAdmin = repository.value.signIn(email, password)
                                 if (isAdmin) {
-                                    isOwner = repository.isOwner()
-                                    animeItems = repository.loadAnime()
-                                    if (isOwner) requests = repository.loadAdminRequests()
+                                    isOwner = repository.value.isOwner()
+                                    animeItems = repository.value.loadAnime()
+                                    if (isOwner) requests = repository.value.loadAdminRequests()
                                     message = "Admin sifatida kirdingiz."
                                 } else {
                                     message = "Hisobga kirdingiz, lekin admin huquqi berilmagan."
@@ -549,7 +548,7 @@ private fun AdminScreen(onBack: () -> Unit) {
                         busy = true
                         scope.launch {
                             try {
-                                repository.requestAdminAccess()
+                                repository.value.requestAdminAccess()
                                 message = "Admin ruxsati so‘rovi yuborildi. Asosiy admin tasdiqlashini kuting."
                             } catch (e: Exception) { message = e.localizedMessage ?: "Avval hisobga kiring." }
                             finally { busy = false }
@@ -571,14 +570,14 @@ private fun AdminScreen(onBack: () -> Unit) {
 
 @Composable
 private fun AnimeDetails(anime: Anime, isFavorite: Boolean, onBack: () -> Unit, onFavorite: () -> Unit) {
-    val repository = remember { AniFlixRepository() }
+    val repository = remember { lazy { AniFlixRepository() } }
     var episodes by remember { mutableStateOf<List<EpisodeRecord>>(emptyList()) }
     var selectedEpisode by remember { mutableStateOf<EpisodeRecord?>(null) }
     var loading by remember { mutableStateOf(false) }
     LaunchedEffect(anime.id) {
         if (anime.id.isNotBlank()) {
             loading = true
-            try { episodes = repository.loadEpisodes(anime.id) } catch (_: Exception) { }
+            try { episodes = repository.value.loadEpisodes(anime.id) } catch (_: Exception) { }
             loading = false
         }
     }
