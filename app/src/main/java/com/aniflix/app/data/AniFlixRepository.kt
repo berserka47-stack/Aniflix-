@@ -1,0 +1,110 @@
+package com.aniflix.app.data
+
+import android.net.Uri
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.storage.FirebaseStorage
+import kotlinx.coroutines.tasks.await
+
+data class AnimeRecord(
+    val id: String = "",
+    val title: String = "",
+    val synopsis: String = "",
+    val genres: List<String> = emptyList(),
+    val posterUrl: String = "",
+    val releaseYear: Int = 0,
+    val status: String = "ONGOING",
+    val featured: Boolean = false
+)
+
+data class EpisodeRecord(
+    val id: String = "",
+    val title: String = "",
+    val number: Int = 1,
+    val videoUrl: String = "",
+    val durationSeconds: Long = 0
+)
+
+data class NewsRecord(
+    val id: String = "",
+    val title: String = "",
+    val body: String = "",
+    val publishedAt: Long = 0
+)
+
+/**
+ * Firebase-backed data layer.
+ * Admin privileges are never stored in the app: the backend must assign
+ * the Firebase custom claim "admin" to the trusted administrator account.
+ */
+class AniFlixRepository(
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
+    private val storage: FirebaseStorage = FirebaseStorage.getInstance()
+) {
+    suspend fun signIn(email: String, password: String): Boolean {
+        auth.signInWithEmailAndPassword(email.trim(), password).await()
+        val token = auth.currentUser?.getIdToken(true)?.await()
+        return token?.claims?.get("admin") == true
+    }
+
+    fun signOut() = auth.signOut()
+
+    suspend fun loadAnime(): List<AnimeRecord> {
+        return db.collection("anime").get().await().documents.mapNotNull { doc ->
+            doc.toObject(AnimeRecord::class.java)?.copy(id = doc.id)
+        }
+    }
+
+    suspend fun saveAnime(anime: AnimeRecord): String {
+        val data = hashMapOf(
+            "title" to anime.title,
+            "synopsis" to anime.synopsis,
+            "genres" to anime.genres,
+            "posterUrl" to anime.posterUrl,
+            "releaseYear" to anime.releaseYear,
+            "status" to anime.status,
+            "featured" to anime.featured
+        )
+        val ref = if (anime.id.isBlank()) db.collection("anime").document()
+            else db.collection("anime").document(anime.id)
+        ref.set(data).await()
+        return ref.id
+    }
+
+    suspend fun deleteAnime(animeId: String) {
+        db.collection("anime").document(animeId).delete().await()
+    }
+
+    suspend fun saveEpisode(animeId: String, seasonId: String, episode: EpisodeRecord) {
+        val data = hashMapOf(
+            "title" to episode.title,
+            "number" to episode.number,
+            "videoUrl" to episode.videoUrl,
+            "durationSeconds" to episode.durationSeconds
+        )
+        val ref = if (episode.id.isBlank())
+            db.collection("anime").document(animeId).collection("seasons").document(seasonId)
+                .collection("episodes").document()
+        else db.collection("anime").document(animeId).collection("seasons").document(seasonId)
+            .collection("episodes").document(episode.id)
+        ref.set(data).await()
+    }
+
+    suspend fun uploadFile(folder: String, fileName: String, uri: Uri): String {
+        require(folder in setOf("posters", "anime", "music")) { "Invalid upload folder" }
+        val ref = storage.reference.child("$folder/$fileName")
+        ref.putFile(uri).await()
+        return ref.downloadUrl.await().toString()
+    }
+
+    suspend fun publishNews(news: NewsRecord) {
+        db.collection("news").add(
+            mapOf(
+                "title" to news.title,
+                "body" to news.body,
+                "publishedAt" to System.currentTimeMillis()
+            )
+        ).await()
+    }
+}
