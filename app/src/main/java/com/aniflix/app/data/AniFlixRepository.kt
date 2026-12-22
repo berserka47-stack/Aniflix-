@@ -4,6 +4,7 @@ import android.net.Uri
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
+import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.tasks.await
 
 data class AnimeRecord(
@@ -40,7 +41,8 @@ data class NewsRecord(
 class AniFlixRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
-    private val storage: FirebaseStorage = FirebaseStorage.getInstance()
+    private val storage: FirebaseStorage = FirebaseStorage.getInstance(),
+    private val functions: FirebaseFunctions = FirebaseFunctions.getInstance()
 ) {
     suspend fun registerUser(name: String, email: String, password: String) {
         require(name.isNotBlank()) { "Ismni kiriting" }
@@ -125,6 +127,27 @@ class AniFlixRepository(
         val ref = storage.reference.child("$folder/$fileName")
         ref.putFile(uri).await()
         return ref.downloadUrl.await().toString()
+    }
+
+
+    suspend fun loadAdminRequests(): List<Map<String, String>> {
+        return db.collection("adminRequests").get().await().documents.map { doc ->
+            mapOf(
+                "uid" to doc.id,
+                "email" to (doc.getString("email") ?: ""),
+                "status" to (doc.getString("status") ?: "pending")
+            )
+        }
+    }
+
+    suspend fun approveAdmin(uid: String) {
+        functions.getHttpsCallable("approveAdmin").call(mapOf("uid" to uid)).await()
+        auth.currentUser?.getIdToken(true)?.await()
+    }
+
+    suspend fun revokeAdmin(uid: String) {
+        functions.getHttpsCallable("revokeAdmin").call(mapOf("uid" to uid)).await()
+        auth.currentUser?.getIdToken(true)?.await()
     }
 
     suspend fun publishNews(news: NewsRecord) {
