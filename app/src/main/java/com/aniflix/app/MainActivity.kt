@@ -2,6 +2,8 @@ package com.aniflix.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,6 +41,7 @@ import kotlinx.coroutines.launch
 import com.aniflix.app.data.AniFlixRepository
 import com.aniflix.app.data.AnimeRecord
 import com.aniflix.app.data.EpisodeRecord
+import coil.compose.AsyncImage
 
 
 private val Ink = Color(0xFF090B12)
@@ -52,7 +57,8 @@ data class Anime(
     val rating: String,
     val description: String,
     val accent: Color,
-    val id: String = ""
+    val id: String = "",
+    val posterUrl: String = ""
 )
 
 private val animeList = listOf(
@@ -87,7 +93,7 @@ fun AniFlixApp() {
             if (remote.isNotEmpty()) {
                 catalog = remote.mapIndexed { index, item ->
                     Anime(item.title, item.genres.joinToString(" • "), item.releaseYear.toString(), "—", item.synopsis,
-                        listOf(Color(0xFF2563EB), Color(0xFF7C3AED), Color(0xFF0F766E), Color(0xFFB45309))[index % 4], item.id)
+                        listOf(Color(0xFF2563EB), Color(0xFF7C3AED), Color(0xFF0F766E), Color(0xFFB45309))[index % 4], item.id, item.posterUrl)
                 }
             }
         } catch (_: Exception) { }
@@ -360,6 +366,20 @@ private fun AdminScreen(onBack: () -> Unit) {
     var episodeTitle by remember { mutableStateOf("") }
     var episodeNumber by remember { mutableStateOf("1") }
     var episodeVideoUrl by remember { mutableStateOf("") }
+    var posterUrl by remember { mutableStateOf("") }
+    val posterPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            busy = true
+            scope.launch {
+                try {
+                    posterUrl = repository.value.uploadFile("posters", "poster_${System.currentTimeMillis()}.jpg", uri)
+                    message = "Poster Firebase Storage’ga yuklandi."
+                } catch (e: Exception) {
+                    message = e.localizedMessage ?: "Poster yuklanmadi."
+                } finally { busy = false }
+            }
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
@@ -380,6 +400,12 @@ private fun AdminScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = year, onValueChange = { year = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Yili") }, singleLine = true)
             Spacer(Modifier.height(10.dp))
+            OutlinedButton(onClick = { posterPicker.launch("image/*") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Image, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(if (posterUrl.isBlank()) "Poster tanlash va yuklash" else "Poster yuklandi — almashtirish")
+            }
+            Spacer(Modifier.height(10.dp))
             Button(
                 enabled = !busy && title.isNotBlank(),
                 onClick = {
@@ -391,12 +417,14 @@ private fun AdminScreen(onBack: () -> Unit) {
                                     title = title.trim(),
                                     synopsis = synopsis.trim(),
                                     genres = genres.split(",").map { it.trim() }.filter { it.isNotBlank() },
+                                    posterUrl = posterUrl,
                                     releaseYear = year.toIntOrNull() ?: 0
                                 )
                             )
                             animeItems = repository.value.loadAnime()
                             title = ""
                             synopsis = ""
+                            posterUrl = ""
                             message = "Anime katalogga saqlandi."
                         } catch (e: Exception) {
                             message = e.localizedMessage ?: "Saqlashda xatolik."
@@ -674,7 +702,16 @@ private fun AnimeRow(anime: Anime, onClick: () -> Unit) {
                 .background(Brush.linearGradient(listOf(anime.accent, Color(0xFF111827))), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Text(anime.title.take(1), fontSize = 34.sp, fontWeight = FontWeight.Black, color = Color.White)
+            if (anime.posterUrl.isNotBlank()) {
+                AsyncImage(
+                    model = anime.posterUrl,
+                    contentDescription = anime.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp))
+                )
+            } else {
+                Text(anime.title.take(1), fontSize = 34.sp, fontWeight = FontWeight.Black, color = Color.White)
+            }
         }
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
