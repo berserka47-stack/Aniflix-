@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -100,7 +101,32 @@ fun AniFlixApp() {
     }
     var showAdmin by remember { mutableStateOf(false) }
     var adminCode by remember { mutableStateOf("") }
-    var musicEnabled by remember { mutableStateOf(true) }
+    var musicEnabled by remember { mutableStateOf(localPrefs.getBoolean("music_enabled", true)) }
+    var backgroundMusicUrl by remember { mutableStateOf("") }
+    val musicPlayer = remember(context) { ExoPlayer.Builder(context).build() }
+    DisposableEffect(musicPlayer) {
+        onDispose { musicPlayer.release() }
+    }
+    LaunchedEffect(musicEnabled) {
+        localPrefs.edit().putBoolean("music_enabled", musicEnabled).apply()
+    }
+    LaunchedEffect(Unit) {
+        try { backgroundMusicUrl = AniFlixRepository().loadBackgroundMusic().orEmpty() } catch (_: Exception) { }
+    }
+    LaunchedEffect(backgroundMusicUrl, musicEnabled, selectedAnime) {
+        if (backgroundMusicUrl.isBlank()) {
+            musicPlayer.pause()
+        } else {
+            val currentUrl = musicPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
+            if (currentUrl != backgroundMusicUrl) {
+                musicPlayer.setMediaItem(MediaItem.fromUri(backgroundMusicUrl))
+                musicPlayer.repeatMode = Player.REPEAT_MODE_ONE
+                musicPlayer.volume = 0.18f
+                musicPlayer.prepare()
+            }
+            if (musicEnabled && selectedAnime == null) musicPlayer.play() else musicPlayer.pause()
+        }
+    }
     var catalog by remember { mutableStateOf(animeList) }
     var newsItems by remember { mutableStateOf<List<NewsRecord>>(emptyList()) }
     LaunchedEffect(tab) {
@@ -465,6 +491,20 @@ private fun AdminScreen(onBack: () -> Unit) {
             }
         }
     }
+    val musicPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            busy = true
+            scope.launch {
+                try {
+                    val url = repository.value.uploadFile("music", "background_${System.currentTimeMillis()}.mp3", uri)
+                    repository.value.saveBackgroundMusic(url)
+                    message = "Fon musiqasi saqlandi. Ilova bosh sahifasida ijro etiladi."
+                } catch (e: Exception) {
+                    message = e.localizedMessage ?: "Fon musiqasi yuklanmadi."
+                } finally { busy = false }
+            }
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
@@ -603,6 +643,15 @@ private fun AdminScreen(onBack: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Yangilikni e’lon qilish") }
+            Spacer(Modifier.height(20.dp))
+            Text("Fon musiqasi", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("MP3 audio fayl tanlang. Video sahifasi ochilganda fon musiqasi pauza qilinadi.", color = Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { musicPicker.launch("audio/*") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.MusicNote, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Fon musiqasini yuklash")
+            }
             if (isOwner) {
                 Spacer(Modifier.height(20.dp))
                 Text("Admin so‘rovlari", fontSize = 19.sp, fontWeight = FontWeight.Bold)
