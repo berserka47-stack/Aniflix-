@@ -113,6 +113,11 @@ fun AniFlixApp() {
     LaunchedEffect(Unit) {
         try { backgroundMusicUrl = AniFlixRepository().loadBackgroundMusic().orEmpty() } catch (_: Exception) { }
     }
+    LaunchedEffect(showAdmin) {
+        if (!showAdmin) {
+            try { backgroundMusicUrl = AniFlixRepository().loadBackgroundMusic().orEmpty() } catch (_: Exception) { }
+        }
+    }
     LaunchedEffect(backgroundMusicUrl, musicEnabled, selectedAnime) {
         if (backgroundMusicUrl.isBlank()) {
             musicPlayer.pause()
