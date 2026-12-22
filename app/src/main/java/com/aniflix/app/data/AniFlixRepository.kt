@@ -68,6 +68,8 @@ class AniFlixRepository(
 
     suspend fun requestAdminAccess() {
         val user = auth.currentUser ?: error("Avval hisobga kiring")
+        user.reload().await()
+        if (!user.isEmailVerified) error("Avval emailingizga yuborilgan tasdiqlash havolasini oching.")
         db.collection("adminRequests").document(user.uid).set(
             mapOf(
                 "uid" to user.uid,
