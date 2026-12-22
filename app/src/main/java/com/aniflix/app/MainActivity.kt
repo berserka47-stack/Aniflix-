@@ -23,6 +23,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.KeyboardType
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.aniflix.app.data.AniFlixRepository
 
 private val Ink = Color(0xFF090B12)
 private val Panel = Color(0xFF151A27)
@@ -86,12 +92,7 @@ fun AniFlixApp() {
                             favorites - selectedAnime!!.title else favorites + selectedAnime!!.title
                     }
                 )
-                showAdmin -> AdminScreen(
-                    code = adminCode,
-                    onCodeChange = { adminCode = it },
-                    onBack = { showAdmin = false },
-                    onLogin = { /* Admin authentication must be connected to a secure backend. */ }
-                )
+                showAdmin -> AdminScreen(onBack = { showAdmin = false })
                 else -> Scaffold(
                     containerColor = Ink,
                     bottomBar = {
@@ -311,28 +312,113 @@ private fun ProfileScreen(
 }
 
 @Composable
-private fun AdminScreen(
-    code: String,
-    onCodeChange: (String) -> Unit,
-    onBack: () -> Unit,
-    onLogin: () -> Unit
-) {
-    Column(modifier = Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.Center) {
+private fun AdminScreen(onBack: () -> Unit) {
+    val repository = remember { AniFlixRepository() }
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var isRegister by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var isAdmin by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(22.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
         IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Orqaga") }
-        Text("Admin paneli", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text("Admin kirishi server orqali xavfsiz tekshirilishi kerak.", color = Muted)
+        Text("AniFlix hisob", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Ro‘yxatdan o‘ting yoki hisobingizga kiring. Admin huquqi server tomonidan tekshiriladi.",
+            color = Muted,
+            fontSize = 13.sp
+        )
         Spacer(Modifier.height(18.dp))
+        if (isRegister) {
+            OutlinedTextField(
+                value = name, onValueChange = { name = it },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Ismingiz") },
+                singleLine = true
+            )
+            Spacer(Modifier.height(10.dp))
+        }
         OutlinedTextField(
-            value = code,
-            onValueChange = onCodeChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Admin kodi") },
+            value = email, onValueChange = { email = it },
+            modifier = Modifier.fillMaxWidth(), label = { Text("Email") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            singleLine = true
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = password, onValueChange = { password = it },
+            modifier = Modifier.fillMaxWidth(), label = { Text("Parol (kamida 8 belgi)") },
+            visualTransformation = PasswordVisualTransformation(),
             singleLine = true
         )
         Spacer(Modifier.height(14.dp))
-        Button(onClick = onLogin, modifier = Modifier.fillMaxWidth()) { Text("Kirish") }
-        Text("Eslatma: server autentifikatsiyasi ulanmaguncha admin kirishi ishlamaydi.", color = Muted, fontSize = 12.sp)
+        Button(
+            enabled = !busy && email.isNotBlank() && password.isNotBlank() && (!isRegister || name.isNotBlank()),
+            onClick = {
+                busy = true
+                message = ""
+                scope.launch {
+                    try {
+                        if (isRegister) {
+                            repository.registerUser(name, email, password)
+                            message = "Hisob yaratildi. Endi admin ruxsatini so‘rashingiz mumkin."
+                        } else {
+                            isAdmin = repository.signIn(email, password)
+                            message = if (isAdmin) "Admin sifatida kirdingiz."
+                                else "Hisobga kirdingiz, lekin admin huquqi hali berilmagan."
+                        }
+                    } catch (e: Exception) {
+                        message = e.localizedMessage ?: "Xatolik yuz berdi."
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (busy) "Kuting..." else if (isRegister) "Ro‘yxatdan o‘tish" else "Kirish")
+        }
+        if (!isRegister && !isAdmin) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                enabled = !busy,
+                onClick = {
+                    busy = true
+                    scope.launch {
+                        try {
+                            repository.requestAdminAccess()
+                            message = "Admin ruxsati so‘rovi yuborildi. Asosiy admin tasdiqlashini kuting."
+                        } catch (e: Exception) {
+                            message = e.localizedMessage ?: "Avval hisobga kiring."
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Admin ruxsatini so‘rash") }
+        }
+        Spacer(Modifier.height(10.dp))
+        TextButton(onClick = {
+            isRegister = !isRegister
+            message = ""
+        }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (isRegister) "Hisobim bor — kirish" else "Yangi hisob yaratish")
+        }
+        if (message.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(message, color = if (isAdmin) Cyan else Muted, fontSize = 13.sp)
+        }
+        if (isAdmin) {
+            Spacer(Modifier.height(18.dp))
+            Text("Admin panelining boshqaruv bo‘limlari keyingi bosqichda ulanadi.", color = Cyan)
+        }
     }
 }
 
