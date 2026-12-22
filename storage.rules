@@ -1,0 +1,23 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /anime/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && request.resource.size < 2 * 1024 * 1024 * 1024;
+    }
+
+    match /posters/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && request.resource.size < 15 * 1024 * 1024;
+    }
+
+    match /music/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && request.resource.size < 30 * 1024 * 1024;
+    }
+  }
+}
