@@ -57,6 +57,7 @@ class AniFlixRepository(
                 "createdAt" to System.currentTimeMillis()
             )
         ).await()
+        user.sendEmailVerification().await()
     }
 
     suspend fun signIn(email: String, password: String): Boolean {
