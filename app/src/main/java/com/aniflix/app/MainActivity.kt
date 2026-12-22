@@ -257,87 +257,161 @@ private fun HomeScreen(
     catalogError: Boolean,
     onRefresh: () -> Unit
 ) {
+    val featured = catalog.firstOrNull()
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(padding),
-        contentPadding = PaddingValues(bottom = 24.dp)
+        contentPadding = PaddingValues(bottom = 30.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("ANI", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                    Text("FLIX", color = Cyan, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier.size(42.dp).background(
+                            Brush.linearGradient(listOf(Violet, Color(0xFF312E81), Cyan)),
+                            RoundedCornerShape(13.dp)
+                        ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(27.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy((-3).dp)) {
+                        Text("ANI", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                        Text("FLIX", color = Cyan, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    }
                 }
                 IconButton(onClick = { onMusicToggle(!musicEnabled) }) {
-                    Icon(
-                        if (musicEnabled) Icons.Default.MusicNote else Icons.Default.MusicOff,
-                        contentDescription = "Musiqa",
-                        tint = Cyan
-                    )
+                    Icon(if (musicEnabled) Icons.Default.MusicNote else Icons.Default.MusicOff, contentDescription = "Musiqa", tint = Cyan)
                 }
                 IconButton(onClick = onRefresh, enabled = !catalogLoading) {
-                    if (catalogLoading) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Cyan, strokeWidth = 2.dp)
-                    } else {
-                        Icon(Icons.Default.Refresh, contentDescription = "Katalogni yangilash", tint = Cyan)
+                    if (catalogLoading) CircularProgressIndicator(modifier = Modifier.size(19.dp), color = Cyan, strokeWidth = 2.dp)
+                    else Icon(Icons.Default.Refresh, contentDescription = "Yangilash", tint = Color.White)
+                }
+            }
+        }
+        item {
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    .height(252.dp).clip(RoundedCornerShape(26.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF172554), Color(0xFF312E81), Color(0xFF164E63))))
+            ) {
+                if (featured?.posterUrl?.isNotBlank() == true) {
+                    AsyncImage(model = featured.posterUrl, contentDescription = featured.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    Box(modifier = Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xF0090B12), Color(0xB3090B12), Color(0x22090B12)))))
+                    Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC090B12)))))
+                }
+                Column(
+                    modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(21.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("❄  WINTER SEASON 2026–27", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                        Spacer(Modifier.width(8.dp))
+                        Surface(color = Violet.copy(alpha = 0.85f), shape = RoundedCornerShape(6.dp)) {
+                            Text("ANIFLIX", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp))
+                        }
+                    }
+                    Text(featured?.title ?: "Yangi anime olamiga xush kelibsiz", fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.Black, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(featured?.genre ?: "Sevimli animelaringiz bir joyda", color = Color(0xFFD1D5DB), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Button(onClick = { featured?.let(onAnime) }, enabled = featured != null, colors = ButtonDefaults.buttonColors(containerColor = Violet), contentPadding = PaddingValues(horizontal = 17.dp, vertical = 8.dp)) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("Tomosha qilish", fontWeight = FontWeight.Bold)
+                        }
+                        if (featured != null) {
+                            OutlinedButton(onClick = { onAnime(featured) }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White), border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+                                Text("Batafsil")
+                            }
+                        }
                     }
                 }
             }
         }
         item {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
-                    .background(
-                        Brush.linearGradient(listOf(Color(0xFF172554), Color(0xFF111827), Color(0xFF155E75), Color(0xFF312E81))),
-                        RoundedCornerShape(26.dp)
-                    ).padding(22.dp)
-            ) {
-                Text("❄  WINTER SEASON  2026–27  ❄", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text("Yangi yil — yangi anime olami!", fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 31.sp)
-                Spacer(Modifier.height(8.dp))
-                Text("Qorli kayfiyatda sevimli animelaringni kashf et.", color = Color.LightGray, fontSize = 13.sp)
-                Spacer(Modifier.height(16.dp))
-                Button(onClick = { catalog.firstOrNull()?.let(onAnime) }, enabled = catalog.isNotEmpty(), colors = ButtonDefaults.buttonColors(containerColor = Violet)) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null)
-                    Text("Tomosha qilish")
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                listOf("Barchasi" to Icons.Default.GridView, "Action" to Icons.Default.Bolt, "Fantasy" to Icons.Default.AutoAwesome).forEach { chip ->
+                    Surface(color = Panel, shape = RoundedCornerShape(12.dp)) {
+                        Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(chip.second, contentDescription = null, tint = Cyan, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(chip.first, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             }
-            Spacer(Modifier.height(24.dp))
         }
-        item { SectionTitle("Anime katalogi") }
         if (catalogError) {
             item {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp)
-                        .background(Panel, RoundedCornerShape(22.dp)).padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(Icons.Default.CloudOff, contentDescription = null, tint = Cyan, modifier = Modifier.size(42.dp))
-                    Spacer(Modifier.height(10.dp))
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).background(Panel, RoundedCornerShape(20.dp)).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.CloudOff, contentDescription = null, tint = Cyan, modifier = Modifier.size(40.dp))
+                    Spacer(Modifier.height(9.dp))
                     Text("Katalogni yuklab bo‘lmadi", fontWeight = FontWeight.Bold)
-                    Text("Internetni tekshirib, qayta urinib ko‘ring.", color = Muted, fontSize = 13.sp)
+                    Text("Internetni tekshirib, qayta urinib ko‘ring.", color = Muted, fontSize = 12.sp)
                     TextButton(onClick = onRefresh) { Text("Qayta yuklash") }
                 }
             }
         } else if (catalog.isEmpty()) {
             item {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp)
-                        .background(Panel, RoundedCornerShape(22.dp)).padding(28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(Icons.Default.Movie, contentDescription = null, tint = Cyan, modifier = Modifier.size(48.dp))
-                    Spacer(Modifier.height(12.dp))
-                    Text("Hozircha anime mavjud emas", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(6.dp))
-                    Text("Tez orada yangi animelar qo‘shiladi. Katalogni admin to‘ldiradi.", color = Muted, fontSize = 13.sp)
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).background(Panel, RoundedCornerShape(20.dp)).padding(25.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.Movie, contentDescription = null, tint = Cyan, modifier = Modifier.size(44.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Text("Anime katalogi", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text("Hozircha anime qo‘shilmagan. Admin panelidan poster va qismlarni joylang.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
                 }
             }
         } else {
-            items(catalog) { anime -> AnimeRow(anime, onClick = { onAnime(anime) }) }
+            item {
+                Column {
+                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("TAVSIYA ETILGAN", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                            Text("Mashhur animelar", fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Text("${catalog.size} ta anime", color = Muted, fontSize = 11.sp)
+                    }
+                    Spacer(Modifier.height(11.dp))
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        catalog.take(12).forEach { anime ->
+                            Column(modifier = Modifier.width(138.dp).clickable { onAnime(anime) }, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Box(modifier = Modifier.fillMaxWidth().height(184.dp).clip(RoundedCornerShape(15.dp)).background(Brush.linearGradient(listOf(anime.accent, Color(0xFF111827)))), contentAlignment = Alignment.Center) {
+                                    if (anime.posterUrl.isNotBlank()) AsyncImage(model = anime.posterUrl, contentDescription = anime.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                    else Text(anime.title.take(1), color = Color.White, fontSize = 46.sp, fontWeight = FontWeight.Black)
+                                    Box(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD090B12)))).padding(8.dp)) {
+                                        Text(anime.year, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                Text(anime.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(anime.genre, color = Muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                Column {
+                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Barcha animelar", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                        Icon(Icons.Default.Tune, contentDescription = null, tint = Cyan, modifier = Modifier.size(19.dp))
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    catalog.forEach { anime -> AnimeRow(anime, onClick = { onAnime(anime) }) }
+                }
+            }
+        }
+        item {
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).background(Color(0xFF111827), RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.AcUnit, contentDescription = null, tint = Cyan, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text("Qishki anime kayfiyati", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Yangi mavsum, yangi hikoyalar.", color = Muted, fontSize = 11.sp)
+                }
+            }
         }
     }
 }
