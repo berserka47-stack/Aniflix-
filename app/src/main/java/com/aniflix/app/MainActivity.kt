@@ -83,7 +83,8 @@ fun AniFlixApp() {
     var query by remember { mutableStateOf("") }
     var selectedGenre by remember { mutableStateOf("All") }
     var selectedAnime by remember { mutableStateOf<Anime?>(null) }
-    val localPrefs = remember { LocalContext.current.getSharedPreferences("aniflix_local", android.content.Context.MODE_PRIVATE) }
+    val context = LocalContext.current
+    val localPrefs = remember(context) { context.getSharedPreferences("aniflix_local", android.content.Context.MODE_PRIVATE) }
     var favorites by remember { mutableStateOf(localPrefs.getStringSet("favorites", emptySet())?.toSet() ?: emptySet()) }
     var watchHistory by remember { mutableStateOf(localPrefs.getStringSet("history", emptySet())?.toList() ?: emptyList()) }
     LaunchedEffect(favorites) {
@@ -199,7 +200,8 @@ fun AniFlixApp() {
                             onAdmin = { showAdmin = true },
                             musicEnabled = musicEnabled,
                             onMusicToggle = { musicEnabled = it },
-                            history = watchHistory
+                            history = watchHistory,
+                            onClearHistory = { watchHistory = emptyList() }
                         )
                     }
                 }
@@ -368,7 +370,8 @@ private fun ProfileScreen(
     onAdmin: () -> Unit,
     musicEnabled: Boolean,
     onMusicToggle: (Boolean) -> Unit,
-    history: List<String>
+    history: List<String>,
+    onClearHistory: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
         Text("Profil", fontSize = 28.sp, fontWeight = FontWeight.Bold)
@@ -398,9 +401,7 @@ private fun ProfileScreen(
             history.take(8).forEach { title ->
                 Text("•  $title", color = Color.LightGray, modifier = Modifier.padding(vertical = 3.dp))
             }
-            TextButton(onClick = {
-                localPrefs.edit().remove("history").apply()
-            }) { Text("Tarixni tozalash") }
+            TextButton(onClick = onClearHistory) { Text("Tarixni tozalash") }
         }
         Spacer(Modifier.height(14.dp))
         OutlinedButton(onClick = onAdmin, modifier = Modifier.fillMaxWidth()) {
