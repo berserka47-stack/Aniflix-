@@ -452,6 +452,19 @@ private fun AdminScreen(onBack: () -> Unit) {
             }
         }
     }
+    val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            busy = true
+            scope.launch {
+                try {
+                    episodeVideoUrl = repository.value.uploadFile("anime", "episode_${System.currentTimeMillis()}.mp4", uri)
+                    message = "Video Firebase Storage’ga yuklandi."
+                } catch (e: Exception) {
+                    message = e.localizedMessage ?: "Video yuklanmadi."
+                } finally { busy = false }
+            }
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
@@ -537,6 +550,12 @@ private fun AdminScreen(onBack: () -> Unit) {
             OutlinedTextField(value = episodeNumber, onValueChange = { episodeNumber = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Qism raqami") }, singleLine = true)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = episodeVideoUrl, onValueChange = { episodeVideoUrl = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Video URL (HTTPS)") }, singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { videoPicker.launch("video/*") }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.VideoLibrary, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Video tanlash va Firebase’ga yuklash")
+            }
             Spacer(Modifier.height(8.dp))
             Button(
                 enabled = !busy && episodeAnimeId.isNotBlank() && episodeTitle.isNotBlank() && episodeVideoUrl.startsWith("https://"),
