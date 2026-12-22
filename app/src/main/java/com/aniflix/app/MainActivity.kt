@@ -79,6 +79,7 @@ fun AniFlixApp() {
     var selectedGenre by remember { mutableStateOf("All") }
     var selectedAnime by remember { mutableStateOf<Anime?>(null) }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val localPrefs = remember(context) { context.getSharedPreferences("aniflix_local", android.content.Context.MODE_PRIVATE) }
     var favorites by remember { mutableStateOf(localPrefs.getStringSet("favorites", emptySet())?.toSet() ?: emptySet()) }
     var watchHistory by remember { mutableStateOf(localPrefs.getString("history", "")?.split("\n")?.filter { it.isNotBlank() } ?: emptyList()) }
