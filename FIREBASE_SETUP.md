@@ -23,7 +23,7 @@ The project alias is already set in `.firebaserc`. Cloud Functions deployment ma
 ## Main admin account
 
 1. In the app, open Profile > Admin panel.
-2. Register the main account using the configured owner email.
+2. Register the main account using `rdja1717@gmail.com`.
 3. Open the verification email and verify the address.
 4. Sign in again with that account. The app calls the deployed `claimOwner` function.
 5. The server checks the verified email and atomically locks the owner role to that Firebase Auth UID in `system/adminBootstrap`.
@@ -34,7 +34,7 @@ Other users can register, verify their email, and request admin access. Only the
 
 ## Current app features
 
-The Android app includes the dark AniFlix interface, sample catalog, search and genre filters, anime details, Firebase-backed anime catalog, registration/sign-in, admin access requests, anime add/delete, poster, video, and background music upload to Firebase Storage, episode entry (with anime ID selection), Media3 video playback, looping background music that pauses on anime detail/video pages, a Firestore-backed news feed with admin publishing, and local favorites/viewing history.
+The Android app includes the dark AniFlix interface, empty admin-managed catalog, search and genre filters, anime details, Firebase-backed anime catalog, registration/sign-in, admin access requests, anime add/delete, poster, video, and background music upload to Firebase Storage, episode entry (with anime ID selection), Media3 video playback, looping background music that pauses on anime detail/video pages, a Firestore-backed news feed with admin publishing, and local favorites/viewing history.
 
 ## Still to finish and test
 
