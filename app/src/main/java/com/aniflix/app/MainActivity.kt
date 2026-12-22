@@ -786,9 +786,11 @@ private fun AdminScreen(onBack: () -> Unit, onSignedIn: (Boolean) -> Unit) {
                                     isOwner = repository.value.isOwner()
                                     animeItems = repository.value.loadAnime()
                                     if (isOwner) requests = repository.value.loadAdminRequests()
-                                    message = "Admin sifatida kirdingiz."\n                                    onSignedIn(true)
+                                    message = "Admin sifatida kirdingiz."
+                                    onSignedIn(true)
                                 } else {
-                                    message = "Hisobga muvaffaqiyatli kirdingiz."\n                                    onSignedIn(false)
+                                    message = "Hisobga muvaffaqiyatli kirdingiz."
+                                    onSignedIn(false)
                                 }
                             }
                         } catch (e: Exception) {
