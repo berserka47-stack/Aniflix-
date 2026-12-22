@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 import com.aniflix.app.data.AniFlixRepository
 import com.aniflix.app.data.AnimeRecord
 import com.aniflix.app.data.EpisodeRecord
-import com.aniflix.app.data.EpisodeRecord
+
 
 private val Ink = Color(0xFF090B12)
 private val Panel = Color(0xFF151A27)
