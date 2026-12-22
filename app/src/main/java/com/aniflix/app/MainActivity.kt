@@ -37,6 +37,7 @@ import kotlinx.coroutines.launch
 import com.aniflix.app.data.AniFlixRepository
 import com.aniflix.app.data.AnimeRecord
 import com.aniflix.app.data.EpisodeRecord
+import com.aniflix.app.data.EpisodeRecord
 
 private val Ink = Color(0xFF090B12)
 private val Panel = Color(0xFF151A27)
@@ -356,6 +357,10 @@ private fun AdminScreen(onBack: () -> Unit) {
     var year by remember { mutableStateOf("2026") }
     var animeItems by remember { mutableStateOf<List<AnimeRecord>>(emptyList()) }
     var requests by remember { mutableStateOf<List<Map<String, String>>>(emptyList()) }
+    var episodeAnimeId by remember { mutableStateOf("") }
+    var episodeTitle by remember { mutableStateOf("") }
+    var episodeNumber by remember { mutableStateOf("1") }
+    var episodeVideoUrl by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
@@ -424,6 +429,36 @@ private fun AdminScreen(onBack: () -> Unit) {
                     }) { Icon(Icons.Default.Delete, contentDescription = "O‘chirish", tint = Color(0xFFF87171)) }
                 }
             }
+            Spacer(Modifier.height(20.dp))
+            Text("Qism qo‘shish", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            OutlinedTextField(value = episodeAnimeId, onValueChange = { episodeAnimeId = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Anime ID") }, singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = episodeTitle, onValueChange = { episodeTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Qism nomi") }, singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = episodeNumber, onValueChange = { episodeNumber = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Qism raqami") }, singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = episodeVideoUrl, onValueChange = { episodeVideoUrl = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Video URL (HTTPS)") }, singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            Button(
+                enabled = !busy && episodeAnimeId.isNotBlank() && episodeTitle.isNotBlank() && episodeVideoUrl.startsWith("https://"),
+                onClick = {
+                    busy = true
+                    scope.launch {
+                        try {
+                            repository.saveEpisode(
+                                episodeAnimeId.trim(), "season-1",
+                                EpisodeRecord(title = episodeTitle.trim(), number = episodeNumber.toIntOrNull() ?: 1, videoUrl = episodeVideoUrl.trim())
+                            )
+                            episodeTitle = ""
+                            episodeVideoUrl = ""
+                            message = "Qism saqlandi."
+                        } catch (e: Exception) { message = e.localizedMessage ?: "Qismni saqlashda xatolik." }
+                        finally { busy = false }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Qismni saqlash") }
+            Text("Video havolasi faqat tarqatish huquqi sizda bo‘lgan kontentga tegishli bo‘lsin.", color = Muted, fontSize = 11.sp)
             if (isOwner) {
                 Spacer(Modifier.height(20.dp))
                 Text("Admin so‘rovlari", fontSize = 19.sp, fontWeight = FontWeight.Bold)
