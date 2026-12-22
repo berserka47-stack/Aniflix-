@@ -83,10 +83,23 @@ fun AniFlixApp() {
     var query by remember { mutableStateOf("") }
     var selectedGenre by remember { mutableStateOf("All") }
     var selectedAnime by remember { mutableStateOf<Anime?>(null) }
+    val localPrefs = remember { LocalContext.current.getSharedPreferences("aniflix_local", android.content.Context.MODE_PRIVATE) }
+    var favorites by remember { mutableStateOf(localPrefs.getStringSet("favorites", emptySet())?.toSet() ?: emptySet()) }
+    var watchHistory by remember { mutableStateOf(localPrefs.getStringSet("history", emptySet())?.toList() ?: emptyList()) }
+    LaunchedEffect(favorites) {
+        localPrefs.edit().putStringSet("favorites", favorites.toSet()).apply()
+    }
+    LaunchedEffect(watchHistory) {
+        localPrefs.edit().putStringSet("history", watchHistory.toSet()).apply()
+    }
+    LaunchedEffect(selectedAnime?.title) {
+        selectedAnime?.let { viewed ->
+            watchHistory = (listOf(viewed.title) + watchHistory.filterNot { it == viewed.title }).take(30)
+        }
+    }
     var showAdmin by remember { mutableStateOf(false) }
     var adminCode by remember { mutableStateOf("") }
     var musicEnabled by remember { mutableStateOf(true) }
-    var favorites by remember { mutableStateOf(setOf<String>()) }
     var catalog by remember { mutableStateOf(animeList) }
     var newsItems by remember { mutableStateOf<List<NewsRecord>>(emptyList()) }
     LaunchedEffect(tab) {
@@ -185,7 +198,8 @@ fun AniFlixApp() {
                             padding = padding,
                             onAdmin = { showAdmin = true },
                             musicEnabled = musicEnabled,
-                            onMusicToggle = { musicEnabled = it }
+                            onMusicToggle = { musicEnabled = it },
+                            history = watchHistory
                         )
                     }
                 }
@@ -353,7 +367,8 @@ private fun ProfileScreen(
     padding: PaddingValues,
     onAdmin: () -> Unit,
     musicEnabled: Boolean,
-    onMusicToggle: (Boolean) -> Unit
+    onMusicToggle: (Boolean) -> Unit,
+    history: List<String>
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp)) {
         Text("Profil", fontSize = 28.sp, fontWeight = FontWeight.Bold)
@@ -374,6 +389,19 @@ private fun ProfileScreen(
             trailingContent = { Switch(checked = musicEnabled, onCheckedChange = onMusicToggle) },
             colors = ListItemDefaults.colors(containerColor = Panel)
         )
+        Spacer(Modifier.height(20.dp))
+        Text("Ko‘rish tarixi", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        if (history.isEmpty()) {
+            Text("Hozircha ko‘rilgan anime yo‘q.", color = Muted)
+        } else {
+            history.take(8).forEach { title ->
+                Text("•  $title", color = Color.LightGray, modifier = Modifier.padding(vertical = 3.dp))
+            }
+            TextButton(onClick = {
+                localPrefs.edit().remove("history").apply()
+            }) { Text("Tarixni tozalash") }
+        }
         Spacer(Modifier.height(14.dp))
         OutlinedButton(onClick = onAdmin, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.AdminPanelSettings, contentDescription = null)
