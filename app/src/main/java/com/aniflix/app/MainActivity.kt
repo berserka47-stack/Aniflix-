@@ -94,7 +94,7 @@ fun AniFlixApp() {
             watchHistory = (listOf(viewed.title) + watchHistory.filterNot { it == viewed.title }).take(30)
         }
     }
-    var showAdmin by remember { mutableStateOf(false) }
+    var showAdmin by remember { mutableStateOf(AniFlixRepository().currentEmail() == null) }
     var adminCode by remember { mutableStateOf("") }
     var musicEnabled by remember { mutableStateOf(localPrefs.getBoolean("music_enabled", true)) }
     var backgroundMusicUrl by remember { mutableStateOf("") }
@@ -175,7 +175,7 @@ fun AniFlixApp() {
                             favorites - selectedAnime!!.title else favorites + selectedAnime!!.title
                     }
                 )
-                showAdmin -> AdminScreen(onBack = { showAdmin = false })
+                showAdmin -> AdminScreen(onBack = { if (AniFlixRepository().currentEmail() != null) showAdmin = false }, onSignedIn = { admin -> if (!admin) showAdmin = false })
                 else -> Scaffold(
                     containerColor = Ink,
                     bottomBar = {
@@ -290,15 +290,15 @@ private fun HomeScreen(
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
                     .background(
-                        Brush.linearGradient(listOf(Color(0xFF312E81), Color(0xFF111827), Color(0xFF164E63))),
+                        Brush.linearGradient(listOf(Color(0xFF172554), Color(0xFF111827), Color(0xFF155E75), Color(0xFF312E81))),
                         RoundedCornerShape(26.dp)
                     ).padding(22.dp)
             ) {
-                Text("ANIME OLAMIGA", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("❄  WINTER SEASON  2026–27  ❄", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text("Sarguzasht shu yerdan boshlanadi.", fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 31.sp)
+                Text("Yangi yil — yangi anime olami!", fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 31.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("Sevimli animelaringni kashf et.", color = Color.LightGray, fontSize = 13.sp)
+                Text("Qorli kayfiyatda sevimli animelaringni kashf et.", color = Color.LightGray, fontSize = 13.sp)
                 Spacer(Modifier.height(16.dp))
                 Button(onClick = { catalog.firstOrNull()?.let(onAnime) }, enabled = catalog.isNotEmpty(), colors = ButtonDefaults.buttonColors(containerColor = Violet)) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null)
@@ -493,7 +493,7 @@ private fun ProfileScreen(
 }
 
 @Composable
-private fun AdminScreen(onBack: () -> Unit) {
+private fun AdminScreen(onBack: () -> Unit, onSignedIn: (Boolean) -> Unit) {
     val repository = remember { lazy { AniFlixRepository() } }
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
@@ -746,10 +746,10 @@ private fun AdminScreen(onBack: () -> Unit) {
                     RoundedCornerShape(18.dp)
                 ).padding(16.dp)
             ) {
-                Text("ANIFlix ADMIN", color = Cyan, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                Text("ANIFLIX  ❄  WINTER SEASON", color = Cyan, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
                 Spacer(Modifier.height(7.dp))
                 Text(
-                    "Oddiy foydalanuvchi sifatida ro‘yxatdan o‘ting yoki hisobingizga kiring. Maxsus boshqaruv imkoniyatlari faqat egasining tasdiqlangan hisobida ochiladi.",
+                    "AniFlix’ga xush kelibsiz! Email orqali ro‘yxatdan o‘ting yoki hisobingizga kiring. Maxsus boshqaruv faqat tasdiqlangan egaga ochiladi.",
                     color = Color.White, fontSize = 13.sp, lineHeight = 19.sp
                 )
             }
@@ -786,9 +786,9 @@ private fun AdminScreen(onBack: () -> Unit) {
                                     isOwner = repository.value.isOwner()
                                     animeItems = repository.value.loadAnime()
                                     if (isOwner) requests = repository.value.loadAdminRequests()
-                                    message = "Admin sifatida kirdingiz."
+                                    message = "Admin sifatida kirdingiz."\n                                    onSignedIn(true)
                                 } else {
-                                    message = "Hisobga muvaffaqiyatli kirdingiz. Sizda oddiy foydalanuvchi huquqi bor."
+                                    message = "Hisobga muvaffaqiyatli kirdingiz."\n                                    onSignedIn(false)
                                 }
                             }
                         } catch (e: Exception) {
