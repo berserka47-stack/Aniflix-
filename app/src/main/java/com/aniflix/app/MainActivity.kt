@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.aniflix.app.data.AniFlixRepository
+import com.aniflix.app.data.AnimeRecord
 
 private val Ink = Color(0xFF090B12)
 private val Panel = Color(0xFF151A27)
@@ -322,102 +323,187 @@ private fun AdminScreen(onBack: () -> Unit) {
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var isAdmin by remember { mutableStateOf(false) }
+    var isOwner by remember { mutableStateOf(false) }
+    var title by remember { mutableStateOf("") }
+    var synopsis by remember { mutableStateOf("") }
+    var genres by remember { mutableStateOf("Action, Fantasy") }
+    var year by remember { mutableStateOf("2026") }
+    var animeItems by remember { mutableStateOf<List<AnimeRecord>>(emptyList()) }
+    var requests by remember { mutableStateOf<List<Map<String, String>>>(emptyList()) }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(22.dp),
-        verticalArrangement = Arrangement.Center
+        modifier = Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.Top
     ) {
-        IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Orqaga") }
-        Text("AniFlix hisob", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Ro‘yxatdan o‘ting yoki hisobingizga kiring. Admin huquqi server tomonidan tekshiriladi.",
-            color = Muted,
-            fontSize = 13.sp
-        )
-        Spacer(Modifier.height(18.dp))
-        if (isRegister) {
-            OutlinedTextField(
-                value = name, onValueChange = { name = it },
-                modifier = Modifier.fillMaxWidth(), label = { Text("Ismingiz") },
-                singleLine = true
-            )
-            Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Orqaga") }
+            Text(if (isAdmin) "Admin boshqaruvi" else "AniFlix hisob", fontSize = 25.sp, fontWeight = FontWeight.Bold)
         }
-        OutlinedTextField(
-            value = email, onValueChange = { email = it },
-            modifier = Modifier.fillMaxWidth(), label = { Text("Email") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-            singleLine = true
-        )
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-            value = password, onValueChange = { password = it },
-            modifier = Modifier.fillMaxWidth(), label = { Text("Parol (kamida 8 belgi)") },
-            visualTransformation = PasswordVisualTransformation(),
-            singleLine = true
-        )
-        Spacer(Modifier.height(14.dp))
-        Button(
-            enabled = !busy && email.isNotBlank() && password.isNotBlank() && (!isRegister || name.isNotBlank()),
-            onClick = {
-                busy = true
-                message = ""
-                scope.launch {
-                    try {
-                        if (isRegister) {
-                            repository.registerUser(name, email, password)
-                            message = "Hisob yaratildi. Endi admin ruxsatini so‘rashingiz mumkin."
-                        } else {
-                            isAdmin = repository.signIn(email, password)
-                            message = if (isAdmin) "Admin sifatida kirdingiz."
-                                else "Hisobga kirdingiz, lekin admin huquqi hali berilmagan."
-                        }
-                    } catch (e: Exception) {
-                        message = e.localizedMessage ?: "Xatolik yuz berdi."
-                    } finally {
-                        busy = false
-                    }
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(if (busy) "Kuting..." else if (isRegister) "Ro‘yxatdan o‘tish" else "Kirish")
-        }
-        if (!isRegister && !isAdmin) {
+        if (isAdmin) {
+            Text("Katalogni boshqarish", color = Cyan, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(value = title, onValueChange = { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Anime nomi") }, singleLine = true)
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                enabled = !busy,
+            OutlinedTextField(value = synopsis, onValueChange = { synopsis = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Tavsif") }, minLines = 2)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = genres, onValueChange = { genres = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Janrlar (vergul bilan)") }, singleLine = true)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = year, onValueChange = { year = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Yili") }, singleLine = true)
+            Spacer(Modifier.height(10.dp))
+            Button(
+                enabled = !busy && title.isNotBlank(),
                 onClick = {
                     busy = true
                     scope.launch {
                         try {
-                            repository.requestAdminAccess()
-                            message = "Admin ruxsati so‘rovi yuborildi. Asosiy admin tasdiqlashini kuting."
+                            repository.saveAnime(
+                                AnimeRecord(
+                                    title = title.trim(),
+                                    synopsis = synopsis.trim(),
+                                    genres = genres.split(",").map { it.trim() }.filter { it.isNotBlank() },
+                                    releaseYear = year.toIntOrNull() ?: 0
+                                )
+                            )
+                            animeItems = repository.loadAnime()
+                            title = ""
+                            synopsis = ""
+                            message = "Anime katalogga saqlandi."
                         } catch (e: Exception) {
-                            message = e.localizedMessage ?: "Avval hisobga kiring."
-                        } finally {
-                            busy = false
-                        }
+                            message = e.localizedMessage ?: "Saqlashda xatolik."
+                        } finally { busy = false }
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Admin ruxsatini so‘rash") }
-        }
-        Spacer(Modifier.height(10.dp))
-        TextButton(onClick = {
-            isRegister = !isRegister
-            message = ""
-        }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (isRegister) "Hisobim bor — kirish" else "Yangi hisob yaratish")
+            ) { Text("Anime qo‘shish") }
+            Spacer(Modifier.height(12.dp))
+            Text("Katalog (" + animeItems.size + ")", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            animeItems.forEach { item ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        .background(Panel, RoundedCornerShape(12.dp)).padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(item.title, fontWeight = FontWeight.Bold)
+                        Text(item.genres.joinToString(" • "), color = Muted, fontSize = 12.sp)
+                    }
+                    IconButton(onClick = {
+                        scope.launch {
+                            try {
+                                repository.deleteAnime(item.id)
+                                animeItems = repository.loadAnime()
+                                message = "Anime o‘chirildi."
+                            } catch (e: Exception) { message = e.localizedMessage ?: "O‘chirishda xatolik." }
+                        }
+                    }) { Icon(Icons.Default.Delete, contentDescription = "O‘chirish", tint = Color(0xFFF87171)) }
+                }
+            }
+            if (isOwner) {
+                Spacer(Modifier.height(20.dp))
+                Text("Admin so‘rovlari", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                val pending = requests.filter { it["status"] == "pending" }
+                if (pending.isEmpty()) Text("Yangi so‘rov yo‘q.", color = Muted)
+                pending.forEach { request ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                            .background(Panel, RoundedCornerShape(12.dp)).padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(request["email"] ?: "Email yo‘q", fontSize = 13.sp)
+                            Text("Tasdiqlash kutilmoqda", color = Muted, fontSize = 11.sp)
+                        }
+                        TextButton(onClick = {
+                            scope.launch {
+                                try {
+                                    repository.approveAdmin(request["uid"] ?: "")
+                                    requests = repository.loadAdminRequests()
+                                    message = "Admin ruxsati berildi."
+                                } catch (e: Exception) { message = e.localizedMessage ?: "Tasdiqlashda xatolik." }
+                            }
+                        }) { Text("Tasdiqlash") }
+                    }
+                }
+                Text("Tasdiqlash uchun foydalanuvchi emaili tasdiqlangan bo‘lishi kerak.", color = Muted, fontSize = 11.sp)
+            }
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = {
+                repository.signOut()
+                isAdmin = false
+                isOwner = false
+                message = "Hisobdan chiqildi."
+            }, modifier = Modifier.fillMaxWidth()) { Text("Hisobdan chiqish") }
+        } else {
+            Text("Ro‘yxatdan o‘ting yoki hisobingizga kiring. Admin huquqi server tomonidan tekshiriladi.", color = Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(18.dp))
+            if (isRegister) {
+                OutlinedTextField(value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Ismingiz") }, singleLine = true)
+                Spacer(Modifier.height(10.dp))
+            }
+            OutlinedTextField(
+                value = email, onValueChange = { email = it },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Email") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), singleLine = true
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = password, onValueChange = { password = it },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Parol (kamida 8 belgi)") },
+                visualTransformation = PasswordVisualTransformation(), singleLine = true
+            )
+            Spacer(Modifier.height(14.dp))
+            Button(
+                enabled = !busy && email.isNotBlank() && password.isNotBlank() && (!isRegister || name.isNotBlank()),
+                onClick = {
+                    busy = true
+                    message = ""
+                    scope.launch {
+                        try {
+                            if (isRegister) {
+                                repository.registerUser(name, email, password)
+                                message = "Hisob yaratildi. Endi kirib admin ruxsatini so‘rashingiz mumkin."
+                            } else {
+                                isAdmin = repository.signIn(email, password)
+                                if (isAdmin) {
+                                    isOwner = repository.isOwner()
+                                    animeItems = repository.loadAnime()
+                                    if (isOwner) requests = repository.loadAdminRequests()
+                                    message = "Admin sifatida kirdingiz."
+                                } else {
+                                    message = "Hisobga kirdingiz, lekin admin huquqi berilmagan."
+                                }
+                            }
+                        } catch (e: Exception) {
+                            message = e.localizedMessage ?: "Xatolik yuz berdi."
+                        } finally { busy = false }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (busy) "Kuting..." else if (isRegister) "Ro‘yxatdan o‘tish" else "Kirish") }
+            if (!isRegister) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    enabled = !busy,
+                    onClick = {
+                        busy = true
+                        scope.launch {
+                            try {
+                                repository.requestAdminAccess()
+                                message = "Admin ruxsati so‘rovi yuborildi. Asosiy admin tasdiqlashini kuting."
+                            } catch (e: Exception) { message = e.localizedMessage ?: "Avval hisobga kiring." }
+                            finally { busy = false }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Admin ruxsatini so‘rash") }
+            }
+            TextButton(onClick = { isRegister = !isRegister; message = "" }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (isRegister) "Hisobim bor — kirish" else "Yangi hisob yaratish")
+            }
         }
         if (message.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             Text(message, color = if (isAdmin) Cyan else Muted, fontSize = 13.sp)
-        }
-        if (isAdmin) {
-            Spacer(Modifier.height(18.dp))
-            Text("Admin panelining boshqaruv bo‘limlari keyingi bosqichda ulanadi.", color = Cyan)
         }
     }
 }
