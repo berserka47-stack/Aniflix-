@@ -62,7 +62,7 @@ class AniFlixRepository(
     suspend fun signIn(email: String, password: String): Boolean {
         auth.signInWithEmailAndPassword(email.trim(), password).await()
         val user = auth.currentUser ?: error("Hisob topilmadi")
-        if ((user.email ?: "").equals("bayramsagatovj@gmail.com", ignoreCase = true)) {
+        if ((user.email ?: "").equals("rdja1717@gmail.com", ignoreCase = true)) {
             user.reload().await()
             if (!user.isEmailVerified) {
                 error("Asosiy admin emailini avval tasdiqlang.")
