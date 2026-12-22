@@ -35,8 +35,7 @@ data class NewsRecord(
 
 /**
  * Firebase-backed data layer.
- * Admin privileges are never stored in the app: the backend must assign
- * the Firebase custom claim "admin" to the trusted administrator account.
+ * Admin privileges are never stored in the app: the backend assigns custom claims.
  */
 class AniFlixRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
@@ -62,6 +61,14 @@ class AniFlixRepository(
 
     suspend fun signIn(email: String, password: String): Boolean {
         auth.signInWithEmailAndPassword(email.trim(), password).await()
+        val user = auth.currentUser ?: error("Hisob topilmadi")
+        if ((user.email ?: "").equals("bayramsagatovj@gmail.com", ignoreCase = true)) {
+            user.reload().await()
+            if (!user.isEmailVerified) {
+                error("Asosiy admin emailini avval tasdiqlang.")
+            }
+            functions.getHttpsCallable("claimOwner").call().await()
+        }
         val token = auth.currentUser?.getIdToken(true)?.await()
         return token?.claims?.get("admin") == true || token?.claims?.get("owner") == true
     }
@@ -143,7 +150,6 @@ class AniFlixRepository(
         ref.putFile(uri).await()
         return ref.downloadUrl.await().toString()
     }
-
 
     suspend fun loadAdminRequests(): List<Map<String, String>> {
         return db.collection("adminRequests").get().await().documents.map { doc ->
