@@ -180,6 +180,18 @@ class AniFlixRepository(
             }
     }
 
+    suspend fun loadBackgroundMusic(): String? {
+        return db.collection("settings").document("backgroundMusic").get().await()
+            .getString("url")
+    }
+
+    suspend fun saveBackgroundMusic(url: String) {
+        require(url.startsWith("https://")) { "Musiqa URL HTTPS bo‘lishi kerak" }
+        db.collection("settings").document("backgroundMusic").set(
+            mapOf("url" to url, "updatedAt" to System.currentTimeMillis())
+        ).await()
+    }
+
     suspend fun publishNews(news: NewsRecord) {
         require(news.title.isNotBlank()) { "Yangilik sarlavhasini kiriting" }
         require(news.body.isNotBlank()) { "Yangilik matnini kiriting" }
