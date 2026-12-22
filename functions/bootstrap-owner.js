@@ -3,7 +3,7 @@
 const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 
-const OWNER_EMAIL = "bayramsagatovj@gmail.com";
+const OWNER_EMAIL = "rdja1717@gmail.com";
 
 async function main() {
   initializeApp();
