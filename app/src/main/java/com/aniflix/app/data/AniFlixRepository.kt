@@ -171,11 +171,22 @@ class AniFlixRepository(
         auth.currentUser?.getIdToken(true)?.await()
     }
 
+    suspend fun loadNews(): List<NewsRecord> {
+        return db.collection("news")
+            .orderBy("publishedAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(20)
+            .get().await().documents.mapNotNull { doc ->
+                doc.toObject(NewsRecord::class.java)?.copy(id = doc.id)
+            }
+    }
+
     suspend fun publishNews(news: NewsRecord) {
+        require(news.title.isNotBlank()) { "Yangilik sarlavhasini kiriting" }
+        require(news.body.isNotBlank()) { "Yangilik matnini kiriting" }
         db.collection("news").add(
             mapOf(
-                "title" to news.title,
-                "body" to news.body,
+                "title" to news.title.trim(),
+                "body" to news.body.trim(),
                 "publishedAt" to System.currentTimeMillis()
             )
         ).await()
