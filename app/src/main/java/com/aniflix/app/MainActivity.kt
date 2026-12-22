@@ -233,7 +233,7 @@ fun AniFlixApp() {
                         )
                         else -> ProfileScreen(
                             padding = padding,
-                            onAdmin = { showAdmin = true },
+                            onAccount = { showAdmin = true },
                             musicEnabled = musicEnabled,
                             onMusicToggle = { musicEnabled = it },
                             history = watchHistory,
@@ -445,7 +445,7 @@ private fun FavoritesScreen(padding: PaddingValues, favorites: Set<String>, onAn
 @Composable
 private fun ProfileScreen(
     padding: PaddingValues,
-    onAdmin: () -> Unit,
+    onAccount: () -> Unit,
     musicEnabled: Boolean,
     onMusicToggle: (Boolean) -> Unit,
     history: List<String>,
