@@ -34,7 +34,7 @@ Other users can register, verify their email, and request admin access. Only the
 
 ## Current app features
 
-The Android app includes the dark AniFlix interface, sample catalog, search and genre filters, anime details, Firebase-backed anime catalog, registration/sign-in, admin access requests, anime add/delete, poster selection and Firebase Storage upload, episode entry, Media3 playback from a supplied HTTPS URL, and a Firestore-backed news feed with admin publishing.
+The Android app includes the dark AniFlix interface, sample catalog, search and genre filters, anime details, Firebase-backed anime catalog, registration/sign-in, admin access requests, anime add/delete, poster and video selection/upload to Firebase Storage, episode entry (with anime ID selection), Media3 playback, a Firestore-backed news feed with admin publishing, and local favorites/viewing history.
 
 ## Still to finish and test
 
