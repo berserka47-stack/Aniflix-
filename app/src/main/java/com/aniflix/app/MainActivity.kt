@@ -529,6 +529,10 @@ private fun AdminScreen(onBack: () -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text(item.title, fontWeight = FontWeight.Bold)
                         Text(item.genres.joinToString(" • "), color = Muted, fontSize = 12.sp)
+                        Text("ID: " + item.id, color = Muted, fontSize = 10.sp)
+                        TextButton(onClick = { episodeAnimeId = item.id }) {
+                            Text("Shu animega qism qo‘shish")
+                        }
                     }
                     IconButton(onClick = {
                         scope.launch {
