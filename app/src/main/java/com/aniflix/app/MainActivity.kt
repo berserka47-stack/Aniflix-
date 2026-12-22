@@ -44,7 +44,8 @@ data class Anime(
     val year: String,
     val rating: String,
     val description: String,
-    val accent: Color
+    val accent: Color,
+    val id: String = ""
 )
 
 private val animeList = listOf(
@@ -72,6 +73,19 @@ fun AniFlixApp() {
     var adminCode by remember { mutableStateOf("") }
     var musicEnabled by remember { mutableStateOf(true) }
     var favorites by remember { mutableStateOf(setOf<String>()) }
+    var catalog by remember { mutableStateOf(animeList) }
+    val catalogRepository = remember { AniFlixRepository() }
+    LaunchedEffect(Unit) {
+        try {
+            val remote = catalogRepository.loadAnime()
+            if (remote.isNotEmpty()) {
+                catalog = remote.mapIndexed { index, item ->
+                    Anime(item.title, item.genres.joinToString(" • "), item.releaseYear.toString(), "—", item.synopsis,
+                        listOf(Color(0xFF2563EB), Color(0xFF7C3AED), Color(0xFF0F766E), Color(0xFFB45309))[index % 4], item.id)
+                }
+            }
+        } catch (_: Exception) { }
+    }
 
     MaterialTheme(
         colorScheme = darkColorScheme(
@@ -128,7 +142,8 @@ fun AniFlixApp() {
                             onAnime = { selectedAnime = it },
                             onAdmin = { showAdmin = true },
                             musicEnabled = musicEnabled,
-                            onMusicToggle = { musicEnabled = it }
+                            onMusicToggle = { musicEnabled = it },
+                            catalog = catalog
                         )
                         "Search" -> SearchScreen(
                             padding = padding,
@@ -136,12 +151,14 @@ fun AniFlixApp() {
                             onQuery = { query = it },
                             selectedGenre = selectedGenre,
                             onGenre = { selectedGenre = it },
-                            onAnime = { selectedAnime = it }
+                            onAnime = { selectedAnime = it },
+                            catalog = catalog
                         )
                         "Favorites" -> FavoritesScreen(
                             padding = padding,
                             favorites = favorites,
-                            onAnime = { selectedAnime = it }
+                            onAnime = { selectedAnime = it },
+                            catalog = catalog
                         )
                         else -> ProfileScreen(
                             padding = padding,
@@ -162,7 +179,8 @@ private fun HomeScreen(
     onAnime: (Anime) -> Unit,
     onAdmin: () -> Unit,
     musicEnabled: Boolean,
-    onMusicToggle: (Boolean) -> Unit
+    onMusicToggle: (Boolean) -> Unit,
+    catalog: List<Anime>
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(padding),
@@ -211,7 +229,7 @@ private fun HomeScreen(
             Spacer(Modifier.height(24.dp))
         }
         item { SectionTitle("Mashhur animelar") }
-        items(animeList) { anime -> AnimeRow(anime, onClick = { onAnime(anime) }) }
+        items(catalog) { anime -> AnimeRow(anime, onClick = { onAnime(anime) }) }
         item {
             Spacer(Modifier.height(18.dp))
             Text("Yangi qismlar va relizlar tez orada.", color = Muted, modifier = Modifier.padding(horizontal = 20.dp))
@@ -226,10 +244,11 @@ private fun SearchScreen(
     onQuery: (String) -> Unit,
     selectedGenre: String,
     onGenre: (String) -> Unit,
-    onAnime: (Anime) -> Unit
+    onAnime: (Anime) -> Unit,
+    catalog: List<Anime>
 ) {
     val genres = listOf("All", "Action", "Fantasy", "Adventure", "Drama")
-    val filtered = animeList.filter {
+    val filtered = catalog.filter {
         (it.title.contains(query, ignoreCase = true) || it.genre.contains(query, ignoreCase = true)) &&
             (selectedGenre == "All" || it.genre.contains(selectedGenre, ignoreCase = true))
     }
@@ -261,11 +280,11 @@ private fun SearchScreen(
 }
 
 @Composable
-private fun FavoritesScreen(padding: PaddingValues, favorites: Set<String>, onAnime: (Anime) -> Unit) {
+private fun FavoritesScreen(padding: PaddingValues, favorites: Set<String>, onAnime: (Anime) -> Unit, catalog: List<Anime>) {
     Column(modifier = Modifier.fillMaxSize().padding(padding).padding(18.dp)) {
         Text("Sevimlilar", fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(14.dp))
-        val saved = animeList.filter { favorites.contains(it.title) }
+        val saved = catalog.filter { favorites.contains(it.title) }
         if (saved.isEmpty()) {
             Text("Hozircha sevimlilarga anime qo‘shilmagan.", color = Muted)
         } else {
