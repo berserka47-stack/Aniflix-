@@ -264,8 +264,10 @@ private fun HomeScreen(
                         tint = Cyan
                     )
                 }
-                IconButton(onClick = onAdmin) {
-                    Icon(Icons.Default.AdminPanelSettings, contentDescription = "Admin", tint = Muted)
+                TextButton(onClick = onAdmin) {
+                    Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = Cyan)
+                    Spacer(Modifier.width(5.dp))
+                    Text("ADMIN PANELI", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -709,10 +711,19 @@ private fun AdminScreen(onBack: () -> Unit) {
                 message = "Hisobdan chiqildi."
             }, modifier = Modifier.fillMaxWidth()) { Text("Hisobdan chiqish") }
         } else {
-            Text(
-                "Admin panelga kirish uchun avval hisob yarating, emailga kelgan tasdiqlash havolasini oching, so‘ng shu email va parol bilan kiring. Asosiy admin hisobi serverda tasdiqlanadi.",
-                color = Muted, fontSize = 13.sp, lineHeight = 19.sp
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth().background(
+                    Brush.linearGradient(listOf(Color(0xFF29205A), Color(0xFF122536))),
+                    RoundedCornerShape(18.dp)
+                ).padding(16.dp)
+            ) {
+                Text("ANIFlix ADMIN", color = Cyan, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                Spacer(Modifier.height(7.dp))
+                Text(
+                    "Admin panel hammaga ko‘rinadi, ammo boshqaruv huquqi faqat tasdiqlangan egaga beriladi. Egasi: rdja1717@gmail.com. Shu email bilan ro‘yxatdan o‘ting, tasdiqlash xatini oching va keyin kiring.",
+                    color = Color.White, fontSize = 13.sp, lineHeight = 19.sp
+                )
+            }
             Spacer(Modifier.height(18.dp))
             if (isRegister) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Ismingiz") }, singleLine = true)
@@ -739,7 +750,7 @@ private fun AdminScreen(onBack: () -> Unit) {
                         try {
                             if (isRegister) {
                                 repository.value.registerUser(name, email, password)
-                                message = "Hisob yaratildi. Endi kirib admin ruxsatini so‘rashingiz mumkin."
+                                message = "Hisob yaratildi. Emailingizga yuborilgan tasdiqlash havolasini oching, keyin shu email bilan kiring. Oddiy hisob admin huquqini bermaydi."
                             } else {
                                 isAdmin = repository.value.signIn(email, password)
                                 if (isAdmin) {
@@ -758,23 +769,6 @@ private fun AdminScreen(onBack: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (busy) "Kuting..." else if (isRegister) "Ro‘yxatdan o‘tish" else "Kirish") }
-            if (!isRegister) {
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    enabled = !busy,
-                    onClick = {
-                        busy = true
-                        scope.launch {
-                            try {
-                                repository.value.requestAdminAccess()
-                                message = "Admin ruxsati so‘rovi yuborildi. Asosiy admin tasdiqlashini kuting."
-                            } catch (e: Exception) { message = e.localizedMessage ?: "Avval hisobga kiring." }
-                            finally { busy = false }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Admin ruxsatini so‘rash") }
-            }
             TextButton(onClick = { isRegister = !isRegister; message = "" }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (isRegister) "Hisobim bor — kirish" else "Yangi hisob yaratish")
             }
