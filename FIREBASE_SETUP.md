@@ -38,7 +38,7 @@ The Android app includes the dark AniFlix interface, sample catalog, search and 
 
 ## Still to finish and test
 
-- Persist favorites and viewing history between app launches and accounts.
+- Sync favorites and viewing history across accounts and devices (currently stored locally on this device).
 - Actual background audio playback and automatic pause while video plays.
 - End-to-end Firebase testing, CI build verification, and a tested APK.
 
