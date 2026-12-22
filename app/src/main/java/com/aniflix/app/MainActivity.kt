@@ -24,6 +24,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
@@ -31,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.aniflix.app.data.AniFlixRepository
 import com.aniflix.app.data.AnimeRecord
+import com.aniflix.app.data.EpisodeRecord
 
 private val Ink = Color(0xFF090B12)
 private val Panel = Color(0xFF151A27)
@@ -530,7 +536,18 @@ private fun AdminScreen(onBack: () -> Unit) {
 
 @Composable
 private fun AnimeDetails(anime: Anime, isFavorite: Boolean, onBack: () -> Unit, onFavorite: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize()) {
+    val repository = remember { AniFlixRepository() }
+    var episodes by remember { mutableStateOf<List<EpisodeRecord>>(emptyList()) }
+    var selectedEpisode by remember { mutableStateOf<EpisodeRecord?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    LaunchedEffect(anime.id) {
+        if (anime.id.isNotBlank()) {
+            loading = true
+            try { episodes = repository.loadEpisodes(anime.id) } catch (_: Exception) { }
+            loading = false
+        }
+    }
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(
             modifier = Modifier.fillMaxWidth().height(270.dp)
                 .background(Brush.linearGradient(listOf(anime.accent, Ink, Violet.copy(alpha = 0.6f))))
@@ -538,34 +555,76 @@ private fun AnimeDetails(anime: Anime, isFavorite: Boolean, onBack: () -> Unit, 
             IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).padding(10.dp)) {
                 Icon(Icons.Default.ArrowBack, contentDescription = "Orqaga")
             }
-            Text(
-                anime.title,
-                modifier = Modifier.align(Alignment.BottomStart).padding(22.dp),
-                fontSize = 32.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
+            Text(anime.title, modifier = Modifier.align(Alignment.BottomStart).padding(22.dp), fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
         }
         Column(modifier = Modifier.padding(20.dp)) {
-            Text("${anime.year}  •  ${anime.genre}", color = Muted)
+            Text(anime.year + "  •  " + anime.genre, color = Muted)
             Spacer(Modifier.height(8.dp))
-            Text("★ ${anime.rating}", color = Cyan, fontWeight = FontWeight.Bold)
+            Text(if (anime.rating == "—") "Yangi anime" else "★ " + anime.rating, color = Cyan, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(14.dp))
             Text(anime.description, color = Color.LightGray, lineHeight = 22.sp)
             Spacer(Modifier.height(20.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null)
-                    Text("Play")
-                }
-                OutlinedButton(onClick = onFavorite) {
-                    Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, contentDescription = "Sevimli")
-                }
+            OutlinedButton(onClick = onFavorite, modifier = Modifier.fillMaxWidth()) {
+                Icon(if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, contentDescription = "Sevimli")
+                Spacer(Modifier.width(8.dp))
+                Text(if (isFavorite) "Sevimlilardan olish" else "Sevimlilarga qo‘shish")
             }
             Spacer(Modifier.height(18.dp))
             Text("Qismlar", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Text("Video manbasi va rasmiy tarqatish huquqi ulangach, qismlar shu yerda ko‘rinadi.", color = Muted, fontSize = 13.sp)
+            if (loading) {
+                Text("Qismlar yuklanmoqda...", color = Muted)
+            } else if (episodes.isEmpty()) {
+                Text("Hozircha qismlar qo‘shilmagan.", color = Muted, fontSize = 13.sp)
+            } else {
+                episodes.forEach { episode ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                            .background(Panel, RoundedCornerShape(12.dp))
+                            .clickable { selectedEpisode = episode }
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.PlayCircle, contentDescription = null, tint = Cyan)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(episode.number.toString() + "-qism  " + episode.title, fontWeight = FontWeight.SemiBold)
+                            Text("Tomosha qilish", color = Muted, fontSize = 11.sp)
+                        }
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Muted)
+                    }
+                }
+            }
+            if (selectedEpisode != null) {
+                Spacer(Modifier.height(18.dp))
+                Text(selectedEpisode!!.title, fontWeight = FontWeight.Bold)
+                if (selectedEpisode!!.videoUrl.startsWith("https://") || selectedEpisode!!.videoUrl.startsWith("http://")) {
+                    AniFlixVideoPlayer(selectedEpisode!!.videoUrl)
+                } else {
+                    Text("Bu qism uchun video manbasi hali sozlanmagan.", color = Muted)
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun AniFlixVideoPlayer(videoUrl: String) {
+    val context = LocalContext.current
+    val player = remember(videoUrl) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(videoUrl))
+            prepare()
+            playWhenReady = true
+        }
+    }
+    DisposableEffect(player) {
+        onDispose { player.release() }
+    }
+    AndroidView(
+        factory = { viewContext -> PlayerView(viewContext).apply { this.player = player; useController = true } },
+        update = { it.player = player },
+        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+    )
 }
 
 @Composable
