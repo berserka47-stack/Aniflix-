@@ -86,12 +86,12 @@ fun AniFlixApp() {
     val context = LocalContext.current
     val localPrefs = remember(context) { context.getSharedPreferences("aniflix_local", android.content.Context.MODE_PRIVATE) }
     var favorites by remember { mutableStateOf(localPrefs.getStringSet("favorites", emptySet())?.toSet() ?: emptySet()) }
-    var watchHistory by remember { mutableStateOf(localPrefs.getStringSet("history", emptySet())?.toList() ?: emptyList()) }
+    var watchHistory by remember { mutableStateOf(localPrefs.getString("history", "")?.split("\n")?.filter { it.isNotBlank() } ?: emptyList()) }
     LaunchedEffect(favorites) {
         localPrefs.edit().putStringSet("favorites", favorites.toSet()).apply()
     }
     LaunchedEffect(watchHistory) {
-        localPrefs.edit().putStringSet("history", watchHistory.toSet()).apply()
+        localPrefs.edit().putString("history", watchHistory.joinToString("\n")).apply()
     }
     LaunchedEffect(selectedAnime?.title) {
         selectedAnime?.let { viewed ->
